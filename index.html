@@ -317,7 +317,7 @@
     </footer>
   </main>
 
-  <!-- ================= ABA 2: CONTAS DA CASA (FASE 2) ================= -->
+  <!-- ================= ABA 2: CONTAS DA CASA (FASE 2 + ALOCAÇÃO DE QUARTOS) ================= -->
   <section id="view-contas" class="app-view internal-view">
     <div class="container">
       <div class="panel-header">
@@ -464,6 +464,25 @@
             <tbody id="contasExpensesBody"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- ================= MÓDULO DE ALOCAÇÃO E SIMULAÇÃO DE QUARTOS ================= -->
+      <div class="app-card rooms-module-card" id="roomsAllocationModule" style="margin-top: 24px;">
+        <div class="card-head rooms-module-head">
+          <div>
+            <span class="section-eyebrow">Divisão Proporcional do Aluguel</span>
+            <h3>🛏️ Alocação e Simulação de Quartos</h3>
+            <p class="empty-msg" style="text-align:left; padding:4px 0 0;">
+              Defina o valor total do aluguel da casa, ajuste os pesos de cada característica e simule/alocação de moradores por quarto.
+            </p>
+          </div>
+          <div class="rooms-rent-box">
+            <label for="roomsTotalRentInput">Aluguel Total da Casa (R$)</label>
+            <input type="number" id="roomsTotalRentInput" class="input-field rooms-rent-input" step="0.01" min="0" inputmode="decimal" value="3250.00" />
+          </div>
+        </div>
+
+        <div id="roomsModuleRoot"></div>
       </div>
     </div>
   </section>
