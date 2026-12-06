@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0a1633" />
   <meta name="description" content="República Castelo — Moradia estudantil em Lorena-SP desde 2006. Conheça nossa casa, estrutura, mascotes e vagas abertas para 2027." />
-  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://*.firebaseio.com https://*.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://www.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://*.firebaseio.com https://*.firebasedatabase.app https://accounts.google.com; object-src 'none'; base-uri 'self';" />
   <title>República Castelo — Desde 2006 | Lorena-SP</title>
   <link rel="icon" type="image/jpeg" href="assets/img/brasao.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -317,7 +314,7 @@
     </footer>
   </main>
 
-  <!-- ================= ABA 2: CONTAS DA CASA (FASE 2 + ALOCAÇÃO DE QUARTOS) ================= -->
+  <!-- ================= ABA 2: CONTAS DA CASA (FASE 2) ================= -->
   <section id="view-contas" class="app-view internal-view">
     <div class="container">
       <div class="panel-header">
@@ -465,7 +462,6 @@
           </table>
         </div>
       </div>
-
       <!-- ================= MÓDULO DE ALOCAÇÃO E SIMULAÇÃO DE QUARTOS ================= -->
       <div class="app-card rooms-module-card" id="roomsAllocationModule" style="margin-top: 24px;">
         <div class="card-head rooms-module-head">
@@ -473,7 +469,7 @@
             <span class="section-eyebrow">Divisão Proporcional do Aluguel</span>
             <h3>🛏️ Alocação e Simulação de Quartos</h3>
             <p class="empty-msg" style="text-align:left; padding:4px 0 0;">
-              Defina o valor total do aluguel da casa, ajuste os pesos de cada característica e simule/alocação de moradores por quarto.
+              Defina o valor total do aluguel da casa, ajuste os pesos de cada característica e simule a alocação de moradores por quarto.
             </p>
           </div>
           <div class="rooms-rent-box">
@@ -503,6 +499,7 @@
         </div>
       </div>
 
+      <!-- Editor / Formulário de Ata (oculto por padrão) -->
       <div id="ataEditorCard" class="app-card hidden" style="margin-bottom: 20px; border-top: 4px solid var(--gold);">
         <div class="card-head">
           <h3 id="ataEditorTitle">Nova Ata de Reunião</h3>
@@ -531,6 +528,7 @@
             <textarea id="ataBody" class="input-field" rows="5" placeholder="Descreva os assuntos discutidos e decisões tomadas..." required></textarea>
           </div>
 
+          <!-- Plano de Ação / Tarefas com Responsável(is), Prazo e Valor -->
           <div class="tasks-editor-box">
             <div class="card-head" style="margin-bottom:10px;">
               <h4>✅ Tarefas / Encaminhamentos</h4>
@@ -546,6 +544,7 @@
         </form>
       </div>
 
+      <!-- Layout Lista + Detalhe -->
       <div class="atas-layout">
         <div class="app-card">
           <div class="card-head">
@@ -574,8 +573,10 @@
     <div class="container" id="event-root-ceia_castelo"></div>
   </section>
 
+  <!-- Toast de Notificações -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- Scripts Modulares -->
   <script type="module" src="js/firebase.js"></script>
   <script type="module" src="js/contas.js"></script>
   <script type="module" src="js/atas.js"></script>
