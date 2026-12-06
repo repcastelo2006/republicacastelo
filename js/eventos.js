@@ -126,7 +126,7 @@ const EVENT_DEFAULTS = {
 
   ceia_castelo: {
     title: "🎄 Ceia Castelo",
-    subtitle: "Ceia completa + Churrasco do almoço (Swift) — dados migrados da Ceia Castelo 2026",
+    subtitle: "Café da manhã, churrasco no almoço, ceia na janta + utilidades - base inicial para 30 pessoas.",
     defaultHeadcount: 30,
     tiers: [
       { id: "morador", name: "Morador", price: 150, extraSim: 0 },
