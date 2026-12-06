@@ -129,7 +129,7 @@ const EVENT_DEFAULTS = {
 
   ceia_castelo: {
     title: "🎄 Ceia Castelo",
-    subtitle: "Ceia completa + Churrasco do almoço (Swift) — dados migrados da Ceia Castelo 2026",
+    subtitle: "Café da manhã, Churrasco no almoço e Ceia Natalina - base inicial para 30 pessoas",
     defaultHeadcount: 30,
     tiers: [
       { id: "morador", name: "Morador", price: 150, extraSim: 0 },
@@ -243,51 +243,6 @@ const eventSubTabs = {
   churras_pais: "participantes",
   ceia_castelo: "participantes"
 };
-
-const simDraftByEvent = {};
-
-function getDefaultSimGoal(state) {
-  const tiers = Array.isArray(state?.tiers) ? state.tiers : [];
-  if (tiers.length > 0) {
-    const avg = tiers.reduce((s, t) => s + Number(t.price || 0), 0) / tiers.length;
-    if (avg > 0) return Math.round(avg * 100) / 100;
-  }
-  return 50;
-}
-
-function syncSimDraftFromState(eventKey) {
-  const state = eventStates[eventKey];
-  const def = EVENT_DEFAULTS[eventKey];
-  if (!state || !def) return;
-
-  const participantsCount = Object.keys(state.participants || {}).length;
-  const headcount =
-    state.shopping.useAutoHeadcount && participantsCount > 0
-      ? participantsCount
-      : Math.max(1, Number(state.shopping.manualHeadcount || def.defaultHeadcount));
-
-  const selectedRecipes = def.recipes
-    .filter((r) => state.shopping.activeRecipes?.[r.id] !== false)
-    .map((r) => r.id);
-
-  simDraftByEvent[eventKey] = {
-    headcount,
-    contributionGoal: simDraftByEvent[eventKey]?.contributionGoal ?? getDefaultSimGoal(state),
-    selectedRecipes
-  };
-}
-
-function computeSimRecipeCost(recipe, headcount) {
-  const factor = Math.max(1, Number(headcount || 1)) / Math.max(1, Number(recipe.basePeople || 20));
-  return recipe.items.reduce((sum, it) => {
-    const scaledQty =
-      it.unit === "kg" || it.unit === "L"
-        ? Math.round(it.baseQty * factor * 10) / 10
-        : Math.max(1, Math.ceil(it.baseQty * factor));
-    return sum + Math.round(scaledQty * it.unitCost * 100) / 100;
-  }, 0);
-}
-
 const unsubscribers = {};
 
 function escapeHtml(str) {
@@ -458,19 +413,6 @@ function renderEvent(eventKey) {
 
   const totalShopCost = shop.items.reduce((s, i) => s + Number(i.cost || 0), 0);
   const checkedShopCount = shop.items.filter((i) => i.checked).length;
-
-  if (!simDraftByEvent[eventKey]) {
-    syncSimDraftFromState(eventKey);
-  }
-  const simDraft = simDraftByEvent[eventKey];
-  const simRecipesSet = new Set(simDraft.selectedRecipes || []);
-  const simEstimated = def.recipes
-    .filter((r) => simRecipesSet.has(r.id))
-    .reduce((sum, r) => sum + computeSimRecipeCost(r, simDraft.headcount), 0);
-  const simPerPerson = simEstimated / Math.max(1, simDraft.headcount);
-  const simProjectedCollection = Math.max(1, simDraft.headcount) * Math.max(0, Number(simDraft.contributionGoal || 0));
-  const simBalance = simProjectedCollection - simEstimated;
-  const currentCostPerPerson = totalShopCost / Math.max(1, shop.headcount);
 
   root.innerHTML = `
     <div class="panel-header">
@@ -699,111 +641,6 @@ function renderEvent(eventKey) {
             <input type="number" name="catAmount" class="input-field input-sm" style="width:120px;" step="10" min="0" inputmode="decimal" placeholder="R$ 0" required />
             <button type="submit" class="btn btn-primary btn-sm">+ Gasto</button>
           </form>
-        </div>
-      </div>
-      <!-- Simulador em Rascunho: Público, Cardápio e Rateio -->
-      <div class="app-card" style="margin-top:20px;">
-        <div class="card-head">
-          <div>
-            <h3>🧮 Simulador de Público, Cardápio e Rateio</h3>
-            <p class="empty-msg" style="text-align:left;padding:4px 0 0;">
-              Simule diferentes cenários de público, blocos de cardápio e valor por pessoa antes de aplicar oficialmente na lista de compras.
-            </p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary btn-sm js-sim-reset">↺ Resetar simulação</button>
-            <button type="button" class="btn btn-gold btn-sm js-sim-apply">✓ Aplicar no evento</button>
-          </div>
-        </div>
-
-        <div class="form-row" style="margin-top:12px;">
-          <div class="form-field">
-            <label for="sim-hc-${eventKey}">Público Simulado (pessoas)</label>
-            <input id="sim-hc-${eventKey}" type="number" class="input-field js-sim-headcount" min="1" max="300" inputmode="numeric" value="${simDraft.headcount}" />
-          </div>
-          <div class="form-field">
-            <label for="sim-goal-${eventKey}">Contribuição Média Simulada por Pessoa (R$)</label>
-            <input id="sim-goal-${eventKey}" type="number" class="input-field js-sim-goal" step="0.01" min="0" inputmode="decimal" value="${Number(simDraft.contributionGoal || 0).toFixed(2)}" />
-          </div>
-        </div>
-
-        <div class="recipes-grid" style="margin-top:16px;">
-          ${def.recipes
-            .map((rec) => {
-              const active = simRecipesSet.has(rec.id);
-              const sum = computeSimRecipeCost(rec, simDraft.headcount);
-              return `
-              <label class="recipe-toggle-card ${active ? "active" : ""}">
-                <input type="checkbox" class="js-sim-recipe" value="${escapeHtml(rec.id)}" ${active ? "checked" : ""} />
-                <div class="recipe-toggle-info">
-                  <strong>${escapeHtml(rec.name)}</strong>
-                  <span>Simulação p/ ${simDraft.headcount} pessoas: <strong>${formatBRL(sum)}</strong></span>
-                </div>
-              </label>`;
-            })
-            .join("")}
-        </div>
-      </div>
-
-      <div class="kpi-grid" style="margin-top:16px;">
-        <div class="kpi-card">
-          <span class="kpi-label">Custo Simulado</span>
-          <strong class="kpi-value">${formatBRL(simEstimated)}</strong>
-          <span class="kpi-sub">para ${simDraft.headcount} pessoas</span>
-        </div>
-        <div class="kpi-card kpi-highlight">
-          <span class="kpi-label">Custo Justo / Pessoa</span>
-          <strong class="kpi-value">${formatBRL(simPerPerson)}</strong>
-          <span class="kpi-sub">rateio exato do cenário</span>
-        </div>
-        <div class="kpi-card ${simBalance >= 0 ? "kpi-positive" : "kpi-negative"}">
-          <span class="kpi-label">Saldo Projetado</span>
-          <strong class="kpi-value">${simBalance >= 0 ? "+" : ""}${formatBRL(simBalance)}</strong>
-          <span class="kpi-sub">arrecadação prevista: ${formatBRL(simProjectedCollection)}</span>
-        </div>
-      </div>
-
-      <div class="app-card" style="margin-top:16px;">
-        <div class="card-head">
-          <h3>📌 Comparativo com o Cenário Atual</h3>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Indicador</th>
-                <th class="num">Cenário Atual</th>
-                <th class="num">Cenário Simulado</th>
-                <th class="num">Diferença</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Público</strong></td>
-                <td class="num">${shop.headcount} pessoas</td>
-                <td class="num">${simDraft.headcount} pessoas</td>
-                <td class="num">${simDraft.headcount - shop.headcount >= 0 ? "+" : ""}${simDraft.headcount - shop.headcount}</td>
-              </tr>
-              <tr>
-                <td><strong>Custo Total Estimado</strong></td>
-                <td class="num">${formatBRL(totalShopCost)}</td>
-                <td class="num">${formatBRL(simEstimated)}</td>
-                <td class="num">${simEstimated - totalShopCost >= 0 ? "+" : ""}${formatBRL(simEstimated - totalShopCost)}</td>
-              </tr>
-              <tr>
-                <td><strong>Custo por Pessoa</strong></td>
-                <td class="num">${formatBRL(currentCostPerPerson)}</td>
-                <td class="num">${formatBRL(simPerPerson)}</td>
-                <td class="num">${simPerPerson - currentCostPerPerson >= 0 ? "+" : ""}${formatBRL(simPerPerson - currentCostPerPerson)}</td>
-              </tr>
-              <tr>
-                <td><strong>Inscritos Cadastrados</strong></td>
-                <td class="num">${fin.participants.length}</td>
-                <td class="num">${simDraft.headcount} (previstos)</td>
-                <td class="num">${formatBRL(fin.totalReceived)} arrecadado hoje</td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </div>
     </div>
@@ -1180,55 +1017,6 @@ function bindEventHandlers(eventKey, root, state, shop) {
       showToast("Não foi possível copiar automaticamente.", true);
     }
   });
-
-  // --- Simulador em Rascunho ---
-  root.querySelector(".js-sim-headcount")?.addEventListener("change", (e) => {
-    if (!simDraftByEvent[eventKey]) syncSimDraftFromState(eventKey);
-    simDraftByEvent[eventKey].headcount = Math.max(1, Math.min(300, Number(e.target.value || 1)));
-    renderEvent(eventKey);
-  });
-
-  root.querySelector(".js-sim-goal")?.addEventListener("change", (e) => {
-    if (!simDraftByEvent[eventKey]) syncSimDraftFromState(eventKey);
-    simDraftByEvent[eventKey].contributionGoal = Math.max(0, Number(e.target.value || 0));
-    renderEvent(eventKey);
-  });
-
-  root.querySelectorAll(".js-sim-recipe").forEach((chk) => {
-    chk.addEventListener("change", () => {
-      if (!simDraftByEvent[eventKey]) syncSimDraftFromState(eventKey);
-      const current = new Set(simDraftByEvent[eventKey].selectedRecipes || []);
-      if (chk.checked) current.add(chk.value);
-      else current.delete(chk.value);
-      simDraftByEvent[eventKey].selectedRecipes = [...current];
-      renderEvent(eventKey);
-    });
-  });
-
-  root.querySelector(".js-sim-reset")?.addEventListener("click", () => {
-    delete simDraftByEvent[eventKey];
-    syncSimDraftFromState(eventKey);
-    renderEvent(eventKey);
-    showToast("Simulação resetada para o cenário atual.");
-  });
-
-  root.querySelector(".js-sim-apply")?.addEventListener("click", async () => {
-    const draft = simDraftByEvent[eventKey];
-    if (!draft) return;
-    const selectedSet = new Set(draft.selectedRecipes || []);
-    const activeRecipesObj = Object.fromEntries(
-      def.recipes.map((r) => [r.id, selectedSet.has(r.id)])
-    );
-    await safeWrite(
-      () =>
-        update(ref(db, `${basePath}/shopping`), {
-          useAutoHeadcount: false,
-          manualHeadcount: Math.max(1, Number(draft.headcount || def.defaultHeadcount)),
-          activeRecipes: activeRecipesObj
-        }),
-      "Cenário simulado aplicado à lista de compras!"
-    );
-  });
 }
 
 // ==========================================================================
@@ -1241,9 +1029,6 @@ function subscribeEvent(eventKey) {
     eventRef,
     (snapshot) => {
       eventStates[eventKey] = normalizeEventData(eventKey, snapshot.val());
-      if (!simDraftByEvent[eventKey]) {
-        syncSimDraftFromState(eventKey);
-      }
       renderEvent(eventKey);
     },
     (err) => {

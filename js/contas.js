@@ -35,28 +35,102 @@ let unsubscribeMonth = null;
 let monthData = { members: [], expenses: {} };
 let activeCategoryFilter = "all";
 
-const ROOM_TRAITS = [
-  { key: "suite", label: "Banheiro / Suíte", defaultWeight: 25 },
-  { key: "size", label: "Tamanho / Espaço", defaultWeight: 25 },
-  { key: "lighting", label: "Ventilação / Iluminação", defaultWeight: 20 },
-  { key: "privacy", label: "Privacidade / Silêncio", defaultWeight: 15 },
-  { key: "balcony", label: "Sacada / Extra", defaultWeight: 15 }
+const ROOM_TYPE_META = {
+  individual: { label: "Quarto Individual", capacity: 1 },
+  duplo: { label: "Quarto Duplo", capacity: 2 },
+  triplo: { label: "Quarto Triplo", capacity: 3 },
+  quadruplo: { label: "Quarto Quádruplo", capacity: 4 }
+};
+
+const ROOM_BATH_META = {
+  suite: { label: "Suíte" },
+  banheiro_proprio: { label: "Banheiro Próprio" },
+  lavabo_proprio: { label: "Lavabo Próprio" },
+  banheiro_compartilhado: { label: "Banheiro Compartilhado" }
+};
+
+const ROOM_SIZE_OPTIONS = [
+  { value: 1, label: "1 — Compacto" },
+  { value: 2, label: "2 — Pequeno" },
+  { value: 3, label: "3 — Médio" },
+  { value: 4, label: "4 — Grande" },
+  { value: 5, label: "5 — Amplo" }
 ];
 
+const DEFAULT_ROOM_WEIGHTS = {
+  individual: 30,
+  duplo: 40,
+  triplo: 48,
+  quadruplo: 54,
+  suite: 25,
+  banheiro_proprio: 20,
+  lavabo_proprio: 12,
+  banheiro_compartilhado: 5,
+  tamanho: 25,
+  mesa: 5,
+  ventilador: 5
+};
+
 const DEFAULT_ROOMS = [
-  { id: "q1", name: "Quarto 1 (Suíte)", capacity: 2, traits: { suite: 5, size: 4, lighting: 4, privacy: 4, balcony: 3 }, occupants: [] },
-  { id: "q2", name: "Quarto 2", capacity: 2, traits: { suite: 2, size: 4, lighting: 4, privacy: 3, balcony: 2 }, occupants: [] },
-  { id: "q3", name: "Quarto 3", capacity: 2, traits: { suite: 2, size: 3, lighting: 3, privacy: 4, balcony: 2 }, occupants: [] },
-  { id: "q4", name: "Quarto 4", capacity: 1, traits: { suite: 2, size: 3, lighting: 4, privacy: 4, balcony: 1 }, occupants: [] },
-  { id: "q5", name: "Quarto 5", capacity: 1, traits: { suite: 2, size: 2, lighting: 3, privacy: 3, balcony: 1 }, occupants: [] }
+  {
+    id: "q1",
+    name: "Quarto 1 (Suíte)",
+    type: "duplo",
+    bathroom: "suite",
+    size: 4,
+    hasDesk: true,
+    hasFan: true,
+    occupants: []
+  },
+  {
+    id: "q2",
+    name: "Quarto 2",
+    type: "duplo",
+    bathroom: "banheiro_compartilhado",
+    size: 4,
+    hasDesk: true,
+    hasFan: true,
+    occupants: []
+  },
+  {
+    id: "q3",
+    name: "Quarto 3",
+    type: "triplo",
+    bathroom: "banheiro_compartilhado",
+    size: 4,
+    hasDesk: true,
+    hasFan: true,
+    occupants: []
+  },
+  {
+    id: "q4",
+    name: "Quarto 4",
+    type: "individual",
+    bathroom: "lavabo_proprio",
+    size: 3,
+    hasDesk: true,
+    hasFan: false,
+    occupants: []
+  },
+  {
+    id: "q5",
+    name: "Quarto 5",
+    type: "individual",
+    bathroom: "banheiro_compartilhado",
+    size: 2,
+    hasDesk: false,
+    hasFan: true,
+    occupants: []
+  }
 ];
 
 let roomsConfig = {
   totalRent: 3250,
-  weights: Object.fromEntries(ROOM_TRAITS.map((t) => [t.key, t.defaultWeight])),
-  rooms: DEFAULT_ROOMS
+  weights: { ...DEFAULT_ROOM_WEIGHTS },
+  rooms: DEFAULT_ROOMS.map((r) => ({ ...r, occupants: [...r.occupants] }))
 };
 let unsubscribeRooms = null;
+let weightsPanelOpen = false;
 
 
 function getCurrentMonthKey() {
@@ -252,75 +326,485 @@ function renderContas() {
   renderRoomsModule(members);
 }
 
+function normalizeRoomItem(r, idx) {
+  const cap = Number(r?.capacity || 2);
+  let inferredType = r?.type;
+  if (!ROOM_TYPE_META[inferredType]) {
+    if (cap <= 1) inferredType = "individual";
+    else if (cap === 2) inferredType = "duplo";
+    else if (cap === 3) inferredType = "triplo";
+    else inferredType = "quadruplo";
+  }
+
+  let inferredBath = r?.bathroom;
+  if (!ROOM_BATH_META[inferredBath]) {
+    inferredBath = Number(r?.traits?.suite || 0) >= 4 ? "suite" : "banheiro_compartilhado";
+  }
+
+  const rawSize = r?.size ?? r?.traits?.size ?? 3;
+  const size = Math.max(1, Math.min(5, Math.round(Number(rawSize) || 3)));
+
+  return {
+    id: String(r?.id || `q_${Date.now()}_${idx}`),
+    name: String(r?.name || `Quarto ${idx + 1}`),
+    type: inferredType,
+    bathroom: inferredBath,
+    size,
+    hasDesk: Boolean(r?.hasDesk ?? true),
+    hasFan: Boolean(r?.hasFan ?? true),
+    occupants: Array.isArray(r?.occupants) ? r.occupants.filter(Boolean).map(String) : []
+  };
+}
+
+function normalizeRoomsConfig(val) {
+  const rawWeights = val?.weights || {};
+  const weights = {};
+  Object.keys(DEFAULT_ROOM_WEIGHTS).forEach((k) => {
+    const n = Number(rawWeights[k]);
+    weights[k] = Number.isFinite(n) && n >= 0 ? n : DEFAULT_ROOM_WEIGHTS[k];
+  });
+
+  const rawRooms = Array.isArray(val?.rooms) && val.rooms.length > 0 ? val.rooms : DEFAULT_ROOMS;
+  return {
+    totalRent: Math.max(0, Number(val?.totalRent ?? 3250)),
+    weights,
+    rooms: rawRooms.map((r, i) => normalizeRoomItem(r, i))
+  };
+}
+
+function computeRoomsBreakdown() {
+  const totalRent = Math.max(0, Number(roomsConfig.totalRent || 0));
+  const w = roomsConfig.weights || DEFAULT_ROOM_WEIGHTS;
+  const rooms = Array.isArray(roomsConfig.rooms) ? roomsConfig.rooms : [];
+
+  const scored = rooms.map((r) => {
+    const typePts = Math.max(0, Number(w[r.type] ?? DEFAULT_ROOM_WEIGHTS[r.type] ?? 30));
+    const bathPts = Math.max(0, Number(w[r.bathroom] ?? DEFAULT_ROOM_WEIGHTS[r.bathroom] ?? 5));
+    const sizeNorm = Math.max(1, Math.min(5, Number(r.size || 3))) / 5;
+    const sizePts = sizeNorm * Math.max(0, Number(w.tamanho ?? DEFAULT_ROOM_WEIGHTS.tamanho));
+    const deskPts = r.hasDesk ? Math.max(0, Number(w.mesa ?? DEFAULT_ROOM_WEIGHTS.mesa)) : 0;
+    const fanPts = r.hasFan ? Math.max(0, Number(w.ventilador ?? DEFAULT_ROOM_WEIGHTS.ventilador)) : 0;
+    const score = Math.max(0.1, typePts + bathPts + sizePts + deskPts + fanPts);
+    const capacity = ROOM_TYPE_META[r.type]?.capacity || 1;
+    const occupants = Array.isArray(r.occupants) ? r.occupants : [];
+    return {
+      ...r,
+      capacity,
+      occupants,
+      pts: { typePts, bathPts, sizePts, deskPts, fanPts },
+      score
+    };
+  });
+
+  const totalScore = scored.reduce((s, r) => s + r.score, 0);
+
+  const computed = scored.map((r) => {
+    const sharePct = totalScore > 0 ? (r.score / totalScore) * 100 : 0;
+    const roomRent = totalScore > 0 ? (totalRent * r.score) / totalScore : 0;
+    const isSimulatedByCapacity = r.occupants.length === 0;
+    const divisor = isSimulatedByCapacity ? r.capacity : r.occupants.length;
+    const perOccupant = divisor > 0 ? roomRent / divisor : roomRent;
+    return {
+      ...r,
+      sharePct,
+      roomRent,
+      perOccupant,
+      isSimulatedByCapacity
+    };
+  });
+
+  return { totalRent, totalScore, computed };
+}
+
+async function saveRoomsConfig(toastMsg) {
+  try {
+    await set(ref(db, "quartos"), roomsConfig);
+    if (toastMsg) showToast(toastMsg);
+  } catch (err) {
+    console.error("[Quartos] Erro ao salvar no Firebase:", err);
+    showToast("Erro ao salvar configuração dos quartos.", true);
+  }
+}
+
 function renderRoomsModule(members) {
   const root = document.getElementById("roomsModuleRoot");
   const rentInput = document.getElementById("roomsTotalRentInput");
   if (!root) return;
 
-  const memberNames = Array.isArray(members) ? members : [];
-  const totalRent = Math.max(0, Number(roomsConfig.totalRent || 0));
+  const houseMembers = Array.isArray(members) ? members : [];
+  const { totalRent, totalScore, computed } = computeRoomsBreakdown();
+
   if (rentInput && document.activeElement !== rentInput) {
     rentInput.value = totalRent.toFixed(2);
   }
 
-  const rooms = Array.isArray(roomsConfig.rooms) && roomsConfig.rooms.length ? roomsConfig.rooms : DEFAULT_ROOMS;
-  const weights = roomsConfig.weights || {};
+  // Lista combinada de moradores (moradores do mês + extras já alocados em algum quarto)
+  const allNamesSet = new Set(houseMembers);
+  computed.forEach((r) => r.occupants.forEach((n) => allNamesSet.add(n)));
+  const allMembers = [...allNamesSet].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
-  const scoredRooms = rooms.map((r) => {
-    const score = ROOM_TRAITS.reduce((sum, tr) => {
-      const w = Number(weights[tr.key] ?? tr.defaultWeight);
-      const val = Number(r.traits?.[tr.key] ?? 3);
-      return sum + (val / 5) * w;
-    }, 0);
-    return { ...r, score: Math.max(1, score), occupants: Array.isArray(r.occupants) ? r.occupants : [] };
+  const totalAllocatedCount = computed.reduce((s, r) => s + r.occupants.length, 0);
+  const totalCapacity = computed.reduce((s, r) => s + r.capacity, 0);
+  const allocatedMap = new Map();
+  computed.forEach((r) => {
+    r.occupants.forEach((name) => {
+      allocatedMap.set(name, { roomName: r.name, roomType: ROOM_TYPE_META[r.type]?.label || r.type, rent: r.perOccupant });
+    });
   });
-
-  const totalScore = scoredRooms.reduce((s, r) => s + r.score, 0);
+  const unallocatedHouseMembers = houseMembers.filter((name) => !allocatedMap.has(name));
+  const w = roomsConfig.weights;
 
   root.innerHTML = `
-    <div class="rooms-grid" style="margin-top:14px;">
-      ${scoredRooms
+    <div class="rooms-summary-bar">
+      <div class="kpi-card">
+        <span class="kpi-label">Aluguel Total</span>
+        <strong class="kpi-value">${formatBRL(totalRent)}</strong>
+        <span class="kpi-sub">${computed.length} quartos cadastrados</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pontuação Total</span>
+        <strong class="kpi-value">${totalScore.toFixed(1)} pts</strong>
+        <span class="kpi-sub">base de rateio proporcional</span>
+      </div>
+      <div class="kpi-card kpi-highlight">
+        <span class="kpi-label">Moradores Alocados</span>
+        <strong class="kpi-value">${totalAllocatedCount} / ${totalCapacity}</strong>
+        <span class="kpi-sub">${unallocatedHouseMembers.length > 0 ? `${unallocatedHouseMembers.length} sem quarto` : "todos os moradores alocados"}</span>
+      </div>
+    </div>
+
+    <details class="rooms-weights-panel" ${weightsPanelOpen ? "open" : ""}>
+      <summary>
+        <span>⚙️ Pesos dos Fatores de Cálculo (Editáveis)</span>
+        <span class="badge-cat">Clique para expandir/ocultar</span>
+      </summary>
+      <div class="rooms-weights-groups">
+        <div class="rooms-weight-group">
+          <h4>Tipo de Ocupação</h4>
+          ${Object.entries(ROOM_TYPE_META)
+            .map(
+              ([key, meta]) => `
+            <div class="rooms-weight-row">
+              <label for="rw-${key}">${meta.label}</label>
+              <input id="rw-${key}" type="number" class="rooms-weight-input js-room-weight" data-weight-key="${key}" min="0" step="1" value="${Number(w[key] ?? DEFAULT_ROOM_WEIGHTS[key])}" />
+            </div>`
+            )
+            .join("")}
+        </div>
+        <div class="rooms-weight-group">
+          <h4>Banheiro</h4>
+          ${Object.entries(ROOM_BATH_META)
+            .map(
+              ([key, meta]) => `
+            <div class="rooms-weight-row">
+              <label for="rw-${key}">${meta.label}</label>
+              <input id="rw-${key}" type="number" class="rooms-weight-input js-room-weight" data-weight-key="${key}" min="0" step="1" value="${Number(w[key] ?? DEFAULT_ROOM_WEIGHTS[key])}" />
+            </div>`
+            )
+            .join("")}
+        </div>
+        <div class="rooms-weight-group">
+          <h4>Tamanho e Comodidades</h4>
+          <div class="rooms-weight-row">
+            <label for="rw-tamanho">Tamanho do Quarto (máx. nota 5)</label>
+            <input id="rw-tamanho" type="number" class="rooms-weight-input js-room-weight" data-weight-key="tamanho" min="0" step="1" value="${Number(w.tamanho ?? DEFAULT_ROOM_WEIGHTS.tamanho)}" />
+          </div>
+          <div class="rooms-weight-row">
+            <label for="rw-mesa">Quarto com Mesa</label>
+            <input id="rw-mesa" type="number" class="rooms-weight-input js-room-weight" data-weight-key="mesa" min="0" step="1" value="${Number(w.mesa ?? DEFAULT_ROOM_WEIGHTS.mesa)}" />
+          </div>
+          <div class="rooms-weight-row">
+            <label for="rw-ventilador">Quarto com Ventilador</label>
+            <input id="rw-ventilador" type="number" class="rooms-weight-input js-room-weight" data-weight-key="ventilador" min="0" step="1" value="${Number(w.ventilador ?? DEFAULT_ROOM_WEIGHTS.ventilador)}" />
+          </div>
+        </div>
+      </div>
+      <div class="rooms-weights-footer">
+        <span>Fórmula: <strong>Valor do Quarto = Aluguel Total × (Pontos do Quarto ÷ Soma dos Pontos)</strong>. O valor por pessoa divide o quarto pelos moradores alocados (ou pela capacidade se vazio).</span>
+        <button type="button" class="btn btn-secondary btn-sm js-reset-room-weights">↺ Restaurar pesos padrão</button>
+      </div>
+    </details>
+
+    <form class="rooms-add-form js-add-room-form">
+      <div class="form-field">
+        <label>Nome do Quarto</label>
+        <input type="text" name="roomName" class="input-field input-sm" placeholder="Ex: Quarto 6 (Frente)" required />
+      </div>
+      <div class="form-field">
+        <label>Ocupação</label>
+        <select name="roomType" class="input-field input-sm">
+          ${Object.entries(ROOM_TYPE_META)
+            .map(([k, m]) => `<option value="${k}" ${k === "duplo" ? "selected" : ""}>${m.label}</option>`)
+            .join("")}
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Banheiro</label>
+        <select name="roomBath" class="input-field input-sm">
+          ${Object.entries(ROOM_BATH_META)
+            .map(([k, m]) => `<option value="${k}" ${k === "banheiro_compartilhado" ? "selected" : ""}>${m.label}</option>`)
+            .join("")}
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Tamanho</label>
+        <select name="roomSize" class="input-field input-sm">
+          ${ROOM_SIZE_OPTIONS.map((o) => `<option value="${o.value}" ${o.value === 3 ? "selected" : ""}>${o.label}</option>`).join("")}
+        </select>
+      </div>
+      <label class="rooms-check-inline">
+        <input type="checkbox" name="roomDesk" checked /> Mesa
+      </label>
+      <label class="rooms-check-inline">
+        <input type="checkbox" name="roomFan" checked /> Ventilador
+      </label>
+      <button type="submit" class="btn btn-primary btn-sm">+ Quarto</button>
+    </form>
+
+    <div class="rooms-grid">
+      ${computed
         .map((r) => {
-          const roomRent = totalScore > 0 ? (totalRent * r.score) / totalScore : 0;
-          const perOccupant = r.occupants.length > 0 ? roomRent / r.occupants.length : roomRent;
+          const overCapacity = r.occupants.length > r.capacity;
           return `
-          <div class="room-card">
+          <div class="room-card" data-room-id="${escapeHtml(r.id)}">
             <div class="room-card-head">
-              <strong>${escapeHtml(r.name)}</strong>
-              <span class="badge-cat">${formatBRL(roomRent)}</span>
+              <div class="room-title-wrap">
+                <strong>${escapeHtml(r.name)}</strong>
+                <span class="room-share-pct">${r.score.toFixed(1)} pts • ${r.sharePct.toFixed(1)}% do aluguel</span>
+              </div>
+              <div class="room-price-box">
+                <span class="room-price-main">${formatBRL(r.roomRent)}</span>
+                <span class="room-price-person">
+                  ${formatBRL(r.perOccupant)} / pessoa ${r.isSimulatedByCapacity ? `(sim. ${r.capacity}v)` : `(${r.occupants.length} al.)`}
+                </span>
+              </div>
             </div>
-            <div class="room-meta">
-              <span>Cap.: ${r.capacity}</span>
-              <span>Peso: ${r.score.toFixed(1)}</span>
-              <span>/pessoa: ${formatBRL(perOccupant)}</span>
+
+            <div class="room-config-grid">
+              <div class="room-config-field">
+                <label>Tipo de Quarto</label>
+                <select class="js-room-field" data-room-id="${escapeHtml(r.id)}" data-field="type">
+                  ${Object.entries(ROOM_TYPE_META)
+                    .map(([k, m]) => `<option value="${k}" ${r.type === k ? "selected" : ""}>${m.label}</option>`)
+                    .join("")}
+                </select>
+              </div>
+              <div class="room-config-field">
+                <label>Banheiro</label>
+                <select class="js-room-field" data-room-id="${escapeHtml(r.id)}" data-field="bathroom">
+                  ${Object.entries(ROOM_BATH_META)
+                    .map(([k, m]) => `<option value="${k}" ${r.bathroom === k ? "selected" : ""}>${m.label}</option>`)
+                    .join("")}
+                </select>
+              </div>
+              <div class="room-config-field">
+                <label>Tamanho do Quarto</label>
+                <select class="js-room-field" data-room-id="${escapeHtml(r.id)}" data-field="size">
+                  ${ROOM_SIZE_OPTIONS.map((o) => `<option value="${o.value}" ${r.size === o.value ? "selected" : ""}>${o.label}</option>`).join("")}
+                </select>
+              </div>
+              <div class="room-config-field" style="display:flex;align-items:flex-end;justify-content:flex-end;">
+                <button type="button" class="btn-delete-row js-delete-room" data-room-id="${escapeHtml(r.id)}" title="Remover quarto">✕ Remover</button>
+              </div>
             </div>
-            <div class="room-occupants">
-              ${
-                memberNames.length
-                  ? memberNames
-                      .map((memberName) => {
-                        const checked = r.occupants.includes(memberName);
-                        return `
-                        <label class="room-occ-chip ${checked ? "active" : ""}">
-                          <input type="checkbox" class="js-room-occ" data-room-id="${escapeHtml(r.id)}" value="${escapeHtml(memberName)}" ${checked ? "checked" : ""} />
-                          <span>${escapeHtml(memberName)}</span>
-                        </label>`;
-                      })
-                      .join("")
-                  : `<span class="empty-msg">Adicione moradores acima para alocar.</span>`
-              }
+
+            <div class="room-amenities-row">
+              <label class="room-amenity-toggle ${r.hasDesk ? "active" : ""}">
+                <input type="checkbox" class="js-room-bool" data-room-id="${escapeHtml(r.id)}" data-field="hasDesk" ${r.hasDesk ? "checked" : ""} />
+                🪑 Com Mesa (+${r.pts.deskPts.toFixed(0)})
+              </label>
+              <label class="room-amenity-toggle ${r.hasFan ? "active" : ""}">
+                <input type="checkbox" class="js-room-bool" data-room-id="${escapeHtml(r.id)}" data-field="hasFan" ${r.hasFan ? "checked" : ""} />
+                🌀 Com Ventilador (+${r.pts.fanPts.toFixed(0)})
+              </label>
+            </div>
+
+            <div class="room-score-breakdown">
+              <span>Tipo: <strong>${r.pts.typePts.toFixed(1)}</strong></span>
+              <span>Banh.: <strong>${r.pts.bathPts.toFixed(1)}</strong></span>
+              <span>Tam.: <strong>${r.pts.sizePts.toFixed(1)}</strong></span>
+              <span>Extras: <strong>${(r.pts.deskPts + r.pts.fanPts).toFixed(1)}</strong></span>
+            </div>
+
+            <div class="room-occupants-section">
+              <div class="room-occupants-header">
+                <span>Moradores alocados (${r.occupants.length}/${r.capacity})</span>
+                ${overCapacity ? `<span class="room-capacity-warn">Acima da capacidade!</span>` : ""}
+              </div>
+              <div class="room-occupants">
+                ${
+                  allMembers.length
+                    ? allMembers
+                        .map((memberName) => {
+                          const checked = r.occupants.includes(memberName);
+                          return `
+                          <label class="room-occ-chip ${checked ? "active" : ""}">
+                            <input type="checkbox" class="js-room-occ" data-room-id="${escapeHtml(r.id)}" value="${escapeHtml(memberName)}" ${checked ? "checked" : ""} />
+                            <span>${escapeHtml(memberName)}</span>
+                          </label>`;
+                        })
+                        .join("")
+                    : `<span class="empty-msg" style="padding:4px 0;text-align:left;">Nenhum morador cadastrado ainda.</span>`
+                }
+              </div>
+              <form class="room-quick-add-occ js-quick-add-occ" data-room-id="${escapeHtml(r.id)}">
+                <input type="text" name="occName" class="input-field" placeholder="Adicionar morador direto neste quarto..." />
+                <button type="submit" class="btn btn-secondary btn-sm">+</button>
+              </form>
             </div>
           </div>`;
         })
         .join("")}
     </div>
+
+    <div class="rooms-allocation-table-wrap">
+      <div class="card-head" style="margin-bottom:10px;">
+        <h4 style="margin:0;">📋 Resumo Individual do Aluguel por Morador</h4>
+        <span class="badge-cat">${allocatedMap.size} alocados</span>
+      </div>
+      ${
+        allocatedMap.size > 0
+          ? `
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Morador</th>
+                <th>Quarto</th>
+                <th>Tipo</th>
+                <th class="num">Valor Mensal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${[...allocatedMap.entries()]
+                .sort((a, b) => a[0].localeCompare(b[0], "pt-BR"))
+                .map(
+                  ([name, info]) => `
+                <tr>
+                  <td><strong>${escapeHtml(name)}</strong></td>
+                  <td>${escapeHtml(info.roomName)}</td>
+                  <td><span class="badge-cat">${escapeHtml(info.roomType)}</span></td>
+                  <td class="num"><strong>${formatBRL(info.rent)}</strong></td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>`
+          : `<p class="empty-msg">Marque os moradores nos quartos acima para visualizar o rateio individual.</p>`
+      }
+      ${
+        unallocatedHouseMembers.length > 0
+          ? `<p class="empty-msg" style="text-align:left;padding:8px 0 0;">⚠️ Moradores do mês ainda sem quarto: <strong>${unallocatedHouseMembers.map(escapeHtml).join(", ")}</strong></p>`
+          : ""
+      }
+    </div>
   `;
 
+  // Preserve details open/close state
+  const detailsEl = root.querySelector(".rooms-weights-panel");
+  if (detailsEl) {
+    detailsEl.addEventListener("toggle", () => {
+      weightsPanelOpen = detailsEl.open;
+    });
+  }
+
+  // Weight inputs
+  root.querySelectorAll(".js-room-weight").forEach((inp) => {
+    inp.addEventListener("change", async () => {
+      const key = inp.dataset.weightKey;
+      const val = Math.max(0, Number(inp.value || 0));
+      roomsConfig = {
+        ...roomsConfig,
+        weights: { ...roomsConfig.weights, [key]: val }
+      };
+      renderRoomsModule(houseMembers);
+      await saveRoomsConfig("Pesos atualizados.");
+    });
+  });
+
+  // Reset weights
+  root.querySelector(".js-reset-room-weights")?.addEventListener("click", async () => {
+    roomsConfig = { ...roomsConfig, weights: { ...DEFAULT_ROOM_WEIGHTS } };
+    renderRoomsModule(houseMembers);
+    await saveRoomsConfig("Pesos restaurados para o padrão.");
+  });
+
+  // Add new room
+  root.querySelector(".js-add-room-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const name = String(fd.get("roomName") || "").trim();
+    if (!name) return;
+    const newRoom = {
+      id: `q_${Date.now()}`,
+      name,
+      type: String(fd.get("roomType") || "duplo"),
+      bathroom: String(fd.get("roomBath") || "banheiro_compartilhado"),
+      size: Math.max(1, Math.min(5, Number(fd.get("roomSize") || 3))),
+      hasDesk: fd.get("roomDesk") === "on",
+      hasFan: fd.get("roomFan") === "on",
+      occupants: []
+    };
+    roomsConfig = { ...roomsConfig, rooms: [...roomsConfig.rooms, newRoom] };
+    renderRoomsModule(houseMembers);
+    await saveRoomsConfig(`"${name}" adicionado.`);
+  });
+
+  // Edit room selects (type, bathroom, size)
+  root.querySelectorAll(".js-room-field").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      const roomId = sel.dataset.roomId;
+      const field = sel.dataset.field;
+      const val = field === "size" ? Math.max(1, Math.min(5, Number(sel.value || 3))) : sel.value;
+      roomsConfig = {
+        ...roomsConfig,
+        rooms: roomsConfig.rooms.map((r) => (r.id === roomId ? { ...r, [field]: val } : r))
+      };
+      renderRoomsModule(houseMembers);
+      await saveRoomsConfig();
+    });
+  });
+
+  // Edit room booleans (hasDesk, hasFan)
+  root.querySelectorAll(".js-room-bool").forEach((chk) => {
+    chk.addEventListener("change", async () => {
+      const roomId = chk.dataset.roomId;
+      const field = chk.dataset.field;
+      roomsConfig = {
+        ...roomsConfig,
+        rooms: roomsConfig.rooms.map((r) => (r.id === roomId ? { ...r, [field]: chk.checked } : r))
+      };
+      renderRoomsModule(houseMembers);
+      await saveRoomsConfig();
+    });
+  });
+
+  // Delete room
+  root.querySelectorAll(".js-delete-room").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (roomsConfig.rooms.length <= 1) {
+        showToast("Mantenha pelo menos 1 quarto cadastrado.", true);
+        return;
+      }
+      const roomId = btn.dataset.roomId;
+      const target = roomsConfig.rooms.find((r) => r.id === roomId);
+      if (!confirm(`Remover "${target?.name || "este quarto"}"?`)) return;
+      roomsConfig = {
+        ...roomsConfig,
+        rooms: roomsConfig.rooms.filter((r) => r.id !== roomId)
+      };
+      renderRoomsModule(houseMembers);
+      await saveRoomsConfig("Quarto removido.");
+    });
+  });
+
+  // Allocate / unallocate occupant chips
   root.querySelectorAll(".js-room-occ").forEach((chk) => {
     chk.addEventListener("change", async () => {
       const roomId = chk.dataset.roomId;
       const memberName = chk.value;
-      const updatedRooms = rooms.map((r) => {
+      const updatedRooms = roomsConfig.rooms.map((r) => {
         const occ = new Set(Array.isArray(r.occupants) ? r.occupants : []);
         if (r.id === roomId) {
           if (chk.checked) occ.add(memberName);
@@ -331,15 +815,55 @@ function renderRoomsModule(members) {
         return { ...r, occupants: [...occ] };
       });
       roomsConfig = { ...roomsConfig, rooms: updatedRooms };
-      renderRoomsModule(memberNames);
-      try {
-        await set(ref(db, "quartos"), roomsConfig);
-      } catch (err) {
-        console.error("[Quartos] Erro ao salvar alocação:", err);
-        showToast("Erro ao salvar alocação de quartos.", true);
-      }
+      renderRoomsModule(houseMembers);
+      await saveRoomsConfig();
     });
   });
+
+  // Quick-add occupant directly into a room
+  root.querySelectorAll(".js-quick-add-occ").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const roomId = form.dataset.roomId;
+      const inp = form.querySelector('input[name="occName"]');
+      const memberName = String(inp?.value || "").trim();
+      if (!memberName) return;
+      const updatedRooms = roomsConfig.rooms.map((r) => {
+        const occ = new Set(Array.isArray(r.occupants) ? r.occupants : []);
+        if (r.id === roomId) occ.add(memberName);
+        else occ.delete(memberName);
+        return { ...r, occupants: [...occ] };
+      });
+      roomsConfig = { ...roomsConfig, rooms: updatedRooms };
+      renderRoomsModule(houseMembers);
+      await saveRoomsConfig(`${memberName} alocado no quarto.`);
+    });
+  });
+}
+
+async function handleCopyWhatsAppRooms() {
+  const { totalRent, computed } = computeRoomsBreakdown();
+  const lines = [
+    `🛏️ *Rateio Proporcional do Aluguel — República Castelo*`,
+    `🏠 *Aluguel Total da Casa:* ${formatBRL(totalRent)}`,
+    ""
+  ];
+
+  computed.forEach((r) => {
+    const typeLabel = ROOM_TYPE_META[r.type]?.label || r.type;
+    const bathLabel = ROOM_BATH_META[r.bathroom]?.label || r.bathroom;
+    const extras = [r.hasDesk ? "Mesa" : null, r.hasFan ? "Ventilador" : null].filter(Boolean).join(", ");
+    const occText = r.occupants.length > 0 ? r.occupants.join(", ") : `Simulado p/ ${r.capacity} vaga(s)`;
+    lines.push(
+      `• *${r.name}* (${typeLabel}, ${bathLabel}, Tam. ${r.size}/5${extras ? `, ${extras}` : ""})`,
+      `  Quarto: ${formatBRL(r.roomRent)} (${r.sharePct.toFixed(1)}%) → *${formatBRL(r.perOccupant)}/pessoa*`,
+      `  Moradores: ${occText}`
+    );
+  });
+
+  const ok = await copyTextToClipboard(lines.join("
+"));
+  showToast(ok ? "Rateio dos quartos copiado para o WhatsApp!" : "Não foi possível copiar automaticamente.", !ok);
 }
 
 function subscribeRooms() {
@@ -351,11 +875,7 @@ function subscribeRooms() {
     (snap) => {
       const val = snap.val();
       if (val) {
-        roomsConfig = {
-          totalRent: Number(val.totalRent ?? 3250),
-          weights: val.weights || roomsConfig.weights,
-          rooms: Array.isArray(val.rooms) && val.rooms.length ? val.rooms : DEFAULT_ROOMS
-        };
+        roomsConfig = normalizeRoomsConfig(val);
       }
       renderRoomsModule(Array.isArray(monthData.members) ? monthData.members : []);
     },
@@ -595,14 +1115,10 @@ function initContasModule() {
     const val = Math.max(0, Number(e.target.value || 0));
     roomsConfig = { ...roomsConfig, totalRent: val };
     renderRoomsModule(Array.isArray(monthData.members) ? monthData.members : []);
-    try {
-      await set(ref(db, "quartos/totalRent"), val);
-      showToast("Aluguel total atualizado.");
-    } catch (err) {
-      console.error("[Quartos] Erro ao salvar aluguel total:", err);
-      showToast("Erro ao atualizar aluguel total.", true);
-    }
+    await saveRoomsConfig("Aluguel total atualizado.");
   });
+
+  document.getElementById("btnCopyWhatsAppRooms")?.addEventListener("click", handleCopyWhatsAppRooms);
 
   const handleAuthSync = (authorized) => {
     if (authorized) {
