@@ -483,9 +483,17 @@ function renderRoomsModule() {
             (room, rIdx) => `
           <div class="room-card">
             <div class="room-card-header">
-              <div>
-                <strong>${escapeHtml(room.name)}</strong>
-                <div style="font-size:0.78rem;opacity:0.78;">
+              <div style="flex:1;min-width:210px;">
+                <label style="display:block;font-size:0.72rem;font-weight:700;opacity:0.7;margin-bottom:4px;">Nome do quarto</label>
+                <input
+                  type="text"
+                  class="input-field input-sm js-room-name"
+                  data-ridx="${rIdx}"
+                  value="${escapeHtml(room.name)}"
+                  placeholder="Nome do quarto..."
+                  style="font-weight:700;max-width:260px;"
+                />
+                <div style="font-size:0.78rem;opacity:0.78;margin-top:6px;">
                   Pontuação ponderada: <strong>${room.score.toFixed(2)}</strong> • Moradores: <strong>${room.residentCount}</strong> • Total alocado no quarto: <strong>${formatBRL(room.roomEffectiveTotal)}</strong>
                 </div>
               </div>
@@ -618,6 +626,16 @@ function bindRoomsEvents(root) {
       residents: []
     });
     await persistRoomsState(`Quarto ${nextNum} adicionado.`);
+  });
+
+  root.querySelectorAll(".js-room-name").forEach((inp) => {
+    inp.addEventListener("change", async () => {
+      const rIdx = Number(inp.dataset.ridx);
+      if (!roomsState.rooms[rIdx]) return;
+      const newName = String(inp.value || "").trim() || `Quarto ${rIdx + 1}`;
+      roomsState.rooms[rIdx].name = newName;
+      await persistRoomsState(`Nome atualizado para "${newName}".`);
+    });
   });
 
   root.querySelectorAll(".js-del-room").forEach((btn) => {

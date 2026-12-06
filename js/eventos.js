@@ -1,13 +1,11 @@
 // ==========================================================================
-// REPÚBLICA CASTELO — MOTOR DE EVENTOS (FASES 4 E 5)
-// Alimenta: Churras dos Pais (/eventos/churras_pais) e Ceia Castelo (/eventos/ceia_castelo)
+// REPÚBLICA CASTELO — EVENTOS (CONFRATERNIZAÇÃO, PARTICIPANTES E COMPRAS)
 // ==========================================================================
 import {
   db,
   ref,
   onValue,
   set,
-  update,
   push,
   remove,
   isAuthorizedUser,
@@ -16,230 +14,64 @@ import {
   copyTextToClipboard
 } from "./firebase.js";
 
-const EVENT_DEFAULTS = {
-  churras_pais: {
-    title: "🥩 Churras dos Pais",
-    subtitle: "Café da manhã, churrasco no almoço e janta — base inicial para 20 pessoas",
-    defaultHeadcount: 20,
-    tiers: [
-      { id: "morador", name: "Morador", price: 120, extraSim: 0 },
-      { id: "pais", name: "Pai / Mãe / Familiar", price: 90, extraSim: 0 },
-      { id: "convidado", name: "Convidado", price: 100, extraSim: 0 },
-      { id: "isento", name: "Isento / Criança", price: 0, extraSim: 0 }
-    ],
-    budgetCategories: [
-      { id: "acougue", name: "Açougue", amount: 1100 },
-      { id: "mercado", name: "Mercado", amount: 750 },
-      { id: "aluguel", name: "Aluguel", amount: 0 },
-      { id: "chopp", name: "Chopp", amount: 650 },
-      { id: "churrasqueiro", name: "Churrasqueiro", amount: 300 },
-      { id: "faxineira", name: "Faxineira", amount: 250 }
-    ],
-    recipes: [
-      {
-        id: "cafe_manha",
-        name: "☕ Café da Manhã",
-        desc: "Pães, frios, bolo, café, leite e frutas",
-        basePeople: 20,
-        active: true,
-        items: [
-          { id: "cp_cm1", name: "Pão francês / pão de queijo", baseQty: 40, unit: "un", unitCost: 1.0, group: "Café da Manhã" },
-          { id: "cp_cm2", name: "Queijo muçarela e presunto fatiados", baseQty: 1.0, unit: "kg", unitCost: 48.0, group: "Café da Manhã" },
-          { id: "cp_cm3", name: "Bolo caseiro (2 sabores)", baseQty: 2, unit: "un", unitCost: 28.0, group: "Café da Manhã" },
-          { id: "cp_cm4", name: "Café em pó + filtros + açúcar", baseQty: 1, unit: "kit", unitCost: 42.0, group: "Café da Manhã" },
-          { id: "cp_cm5", name: "Leite integral", baseQty: 4, unit: "L", unitCost: 6.0, group: "Café da Manhã" },
-          { id: "cp_cm6", name: "Manteiga / Requeijão", baseQty: 2, unit: "un", unitCost: 12.0, group: "Café da Manhã" },
-          { id: "cp_cm7", name: "Frutas da estação (mamão, melão, banana)", baseQty: 3.0, unit: "kg", unitCost: 11.0, group: "Café da Manhã" }
-        ]
-      },
-      {
-        id: "churras_almoco_janta",
-        name: "🥩 Churrasco (Almoço + Janta)",
-        desc: "Cortes bovinos, linguiças, frango, pão de alho e queijo coalho",
-        basePeople: 20,
-        active: true,
-        items: [
-          { id: "cp_ch1", name: "Picanha / Bife Ancho (cortes nobres)", baseQty: 4.5, unit: "kg", unitCost: 78.0, group: "Churrasco (Almoço + Janta)" },
-          { id: "cp_ch2", name: "Alcatra / Fraldinha / Contrafilé", baseQty: 4.0, unit: "kg", unitCost: 56.0, group: "Churrasco (Almoço + Janta)" },
-          { id: "cp_ch3", name: "Picanha suína / Panceta temperada", baseQty: 2.5, unit: "kg", unitCost: 30.0, group: "Churrasco (Almoço + Janta)" },
-          { id: "cp_ch4", name: "Linguiça toscana e cuiabana", baseQty: 3.0, unit: "kg", unitCost: 28.0, group: "Churrasco (Almoço + Janta)" },
-          { id: "cp_ch5", name: "Tulipa (meio da asa) / Sobrecoxa temperada", baseQty: 3.0, unit: "kg", unitCost: 26.0, group: "Churrasco (Almoço + Janta)" },
-          { id: "cp_ch6", name: "Pão de alho baguete (pacotes)", baseQty: 4, unit: "pct", unitCost: 14.0, group: "Churrasco (Almoço + Janta)" },
-          { id: "cp_ch7", name: "Espetinho de queijo coalho (pacotes)", baseQty: 3, unit: "pct", unitCost: 30.0, group: "Churrasco (Almoço + Janta)" },
-          { id: "cp_ch8", name: "Carvão vegetal (sacos 5 kg) + sal grosso", baseQty: 4, unit: "un", unitCost: 28.0, group: "Churrasco (Almoço + Janta)" }
-        ]
-      },
-      {
-        id: "arroz_acompanhamentos",
-        name: "🍚 Arroz e Acompanhamentos",
-        desc: "Arroz branco, farofa, vinagrete, salada de maionese e salada verde",
-        basePeople: 20,
-        active: true,
-        items: [
-          { id: "cp_ac1", name: "Arroz branco tipo 1", baseQty: 3.0, unit: "kg", unitCost: 6.5, group: "Arroz e Acompanhamentos" },
-          { id: "cp_ac2", name: "Farofa temperada pronta + bacon", baseQty: 2, unit: "pct", unitCost: 14.0, group: "Arroz e Acompanhamentos" },
-          { id: "cp_ac3", name: "Vinagrete (tomate, cebola, pimentão, cheiro-verde, vinagre)", baseQty: 1, unit: "kit", unitCost: 48.0, group: "Arroz e Acompanhamentos" },
-          { id: "cp_ac4", name: "Salada de maionese (batata, cenoura, ovos, maionese)", baseQty: 1, unit: "kit", unitCost: 58.0, group: "Arroz e Acompanhamentos" },
-          { id: "cp_ac5", name: "Salada verde (alface, rúcula, tomate-cereja, azeite)", baseQty: 1, unit: "kit", unitCost: 32.0, group: "Arroz e Acompanhamentos" },
-          { id: "cp_ac6", name: "Molho de alho / chimichurri / temperos gerais", baseQty: 1, unit: "kit", unitCost: 28.0, group: "Arroz e Acompanhamentos" }
-        ]
-      },
-      {
-        id: "sobremesas",
-        name: "🍨 Sobremesas",
-        desc: "Pudim / pavê, sorvete ou açaí e complementos",
-        basePeople: 20,
-        active: true,
-        items: [
-          { id: "cp_sb1", name: "Ingredientes para Pudim / Pavê (leite condensado, creme de leite, biscoito)", baseQty: 1, unit: "kit", unitCost: 75.0, group: "Sobremesas" },
-          { id: "cp_sb2", name: "Sorvete / Açaí (potes 2 L)", baseQty: 3, unit: "un", unitCost: 34.0, group: "Sobremesas" },
-          { id: "cp_sb3", name: "Calda, paçoca, leite em pó e complementos", baseQty: 1, unit: "kit", unitCost: 35.0, group: "Sobremesas" }
-        ]
-      },
-      {
-        id: "bebidas_chopp",
-        name: "🍺 Bebidas e Chopp",
-        desc: "Barril de chopp, refrigerantes, sucos, água e gelo",
-        basePeople: 20,
-        active: true,
-        items: [
-          { id: "cp_bb1", name: "Chopp (barril estimado por pessoa)", baseQty: 30, unit: "L", unitCost: 19.0, group: "Bebidas e Chopp" },
-          { id: "cp_bb2", name: "Refrigerantes 2 L (Coca, Guaraná, Zero)", baseQty: 10, unit: "un", unitCost: 10.5, group: "Bebidas e Chopp" },
-          { id: "cp_bb3", name: "Suco natural / integral (garrafas 1,5 L)", baseQty: 4, unit: "un", unitCost: 15.0, group: "Bebidas e Chopp" },
-          { id: "cp_bb4", name: "Água mineral (fardos 12x500 ml)", baseQty: 3, unit: "fardo", unitCost: 18.0, group: "Bebidas e Chopp" },
-          { id: "cp_bb5", name: "Gelo em cubo (sacos 5 kg)", baseQty: 4, unit: "saco", unitCost: 15.0, group: "Bebidas e Chopp" }
-        ]
-      },
-      {
-        id: "apoio_limpeza",
-        name: "🧻 Apoio e Descartáveis",
-        desc: "Copos, pratos, guardanapos, sacos de lixo e limpeza",
-        basePeople: 20,
-        active: true,
-        items: [
-          { id: "cp_ap1", name: "Descartáveis (copos, pratos, talheres, guardanapos)", baseQty: 1, unit: "kit", unitCost: 68.0, group: "Apoio e Descartáveis" },
-          { id: "cp_ap2", name: "Papel alumínio, sacos de lixo e limpeza pós-evento", baseQty: 1, unit: "kit", unitCost: 52.0, group: "Apoio e Descartáveis" }
-        ]
-      }
+const RECIPES = [
+  {
+    id: "churrasco_swift",
+    name: "Churrasco Swift Completo",
+    basePeople: 20,
+    unitPriceEst: 18.5,
+    items: [
+      { name: "Picanha Swift Legado 1855", qtyBase: 2.5, unit: "kg", category: "Churrasco", priceEst: 224.75 },
+      { name: "Bife Ancho Swift Legado 1855", qtyBase: 2.5, unit: "kg", category: "Churrasco", priceEst: 149.75 },
+      { name: "Bombom de Alcatra Swift", qtyBase: 1.5, unit: "kg", category: "Churrasco", priceEst: 110.85 },
+      { name: "Picanha Suína Temperada Swift", qtyBase: 2.0, unit: "kg", category: "Churrasco", priceEst: 57.8 },
+      { name: "Panceta Suína Temperada Swift", qtyBase: 1.5, unit: "kg", category: "Churrasco", priceEst: 47.85 },
+      { name: "Meio da Asa (Tulipa) Swift", qtyBase: 2.0, unit: "kg", category: "Churrasco", priceEst: 63.8 },
+      { name: "Linguiça Toscana Swift", qtyBase: 1.4, unit: "kg", category: "Churrasco", priceEst: 33.8 },
+      { name: "Linguiça Cuiabana Swift", qtyBase: 1.8, unit: "kg", category: "Churrasco", priceEst: 65.8 },
+      { name: "Pão de Alho Swift (15 un)", qtyBase: 3, unit: "pct", category: "Churrasco", priceEst: 41.7 },
+      { name: "Espetinho Queijo Coalho Swift", qtyBase: 3, unit: "pct", category: "Churrasco", priceEst: 89.7 },
+      { name: "Carvão, acendedor e descartáveis", qtyBase: 1, unit: "kit", category: "Churrasco", priceEst: 120.0 }
     ]
   },
-
-  ceia_castelo: {
-    title: "🎄 Ceia Castelo",
-    subtitle: "Café da manhã, churrasco no almoço, ceia na janta + utilidades - base inicial para 30 pessoas.",
-    defaultHeadcount: 30,
-    tiers: [
-      { id: "morador", name: "Morador", price: 150, extraSim: 0 },
-      { id: "ex_morador", name: "Ex-Morador", price: 180, extraSim: 0 },
-      { id: "convidado", name: "Convidado / Agregado", price: 130, extraSim: 0 },
-      { id: "isento", name: "Isento", price: 0, extraSim: 0 }
-    ],
-    budgetCategories: [
-      { id: "acougue", name: "Açougue", amount: 1510 },
-      { id: "mercado", name: "Mercado", amount: 1540 },
-      { id: "aluguel", name: "Aluguel", amount: 0 },
-      { id: "chopp", name: "Chopp", amount: 800 },
-      { id: "churrasqueiro", name: "Churrasqueiro", amount: 0 },
-      { id: "faxineira", name: "Faxineira", amount: 250 }
-    ],
-    recipes: [
-      {
-        id: "ceia_carnes",
-        name: "🍗 Carnes e Aves da Ceia",
-        desc: "2 Chesters, 1 Costela Bovina e Manta de Kafta",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_c1", name: "Chesters Perdigão (~3,5 kg cada)", baseQty: 7.0, unit: "kg", unitCost: 37.5, group: "Açougue e Frios (Ceia)" },
-          { id: "cc_c2", name: "Costela Bovina Friboi / Reserva", baseQty: 5.0, unit: "kg", unitCost: 31.5, group: "Açougue e Frios (Ceia)" },
-          { id: "cc_c3", name: "Carne Moída p/ Manta de Kafta (Acém/Patinho)", baseQty: 2.0, unit: "kg", unitCost: 43.5, group: "Açougue e Frios (Ceia)" },
-          { id: "cc_c4", name: "Recheio Kafta (300 g bacon + 300 g muçarela + temperos)", baseQty: 1, unit: "kit", unitCost: 33.0, group: "Açougue e Frios (Ceia)" }
-        ]
-      },
-      {
-        id: "ceia_lasanhas",
-        name: "🍝 Duas Lasanhas Grandes",
-        desc: "Carne moída, molho de tomate, muçarela, presunto, massa e molho branco",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_l1", name: "Carne Moída p/ Lasanha (Acém/Patinho)", baseQty: 2.0, unit: "kg", unitCost: 43.5, group: "Lasanhas" },
-          { id: "cc_l2", name: "Sachês de Molho de Tomate (300 g)", baseQty: 6, unit: "un", unitCost: 3.8, group: "Lasanhas" },
-          { id: "cc_l3", name: "Queijo Muçarela fatiado", baseQty: 1.5, unit: "kg", unitCost: 48.0, group: "Lasanhas" },
-          { id: "cc_l4", name: "Presunto Cozido fatiado", baseQty: 1.0, unit: "kg", unitCost: 30.0, group: "Lasanhas" },
-          { id: "cc_l5", name: "Massa para Lasanha (pct 500 g)", baseQty: 2, unit: "pct", unitCost: 8.5, group: "Lasanhas" },
-          { id: "cc_l6", name: "Molho branco (manteiga 200 g + 2 L leite + trigo)", baseQty: 1, unit: "kit", unitCost: 30.0, group: "Lasanhas" }
-        ]
-      },
-      {
-        id: "ceia_acomp",
-        name: "🥗 Acompanhamentos da Ceia",
-        desc: "Arroz de ceia (sem uva passa), salada de maionese, vinagrete e molhos",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_a1", name: "Arroz Branco Tipo 1 (pct 5 kg) + 500 g Bacon", baseQty: 1, unit: "kit", unitCost: 42.5, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a2", name: "Milho, ervilha, azeitona, ovos e castanhas", baseQty: 1, unit: "kit", unitCost: 55.0, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a3", name: "Maionese Hellmann's (pote 500 g)", baseQty: 2, unit: "un", unitCost: 10.4, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a4", name: "Batata Inglesa / Monalisa", baseQty: 4.0, unit: "kg", unitCost: 10.0, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a5", name: "Tomate (2 kg) + Cebola (1,5 kg)", baseQty: 1, unit: "kit", unitCost: 36.0, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a6", name: "Alho, pimentão, cenoura, cheiro-verde, sal grosso, celofane e molhos", baseQty: 1, unit: "kit", unitCost: 65.0, group: "Acompanhamentos e Hortifruti" }
-        ]
-      },
-      {
-        id: "ceia_churras_swift",
-        name: "🔥 Churrasco do Almoço (Swift)",
-        desc: "Picanha, Bife Ancho, Alcatra, Suínos, Frango, Linguiças, Pão de Alho e Coalho",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_s1", name: "Picanha Swift Legado 1855", baseQty: 2.5, unit: "kg", unitCost: 89.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s2", name: "Bife Ancho (Entrecôte) Swift Legado 1855", baseQty: 2.5, unit: "kg", unitCost: 59.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s3", name: "Bombom de Alcatra Swift Legado 1855", baseQty: 1.5, unit: "kg", unitCost: 73.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s4", name: "Picanha Suína Temperada Swift", baseQty: 2.0, unit: "kg", unitCost: 28.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s5", name: "Panceta Suína Temperada Swift", baseQty: 1.5, unit: "kg", unitCost: 31.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s6", name: "Meio da Asa (Tulipa) Temperada Swift (pct 1 kg)", baseQty: 2, unit: "pct", unitCost: 31.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s7", name: "Filé de Coxa e Sobrecoxa sem Pele Swift (pct 1 kg)", baseQty: 2, unit: "pct", unitCost: 21.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s8", name: "Linguiça Toscana Swift (pct 700 g)", baseQty: 2, unit: "pct", unitCost: 16.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s9", name: "Linguiça Suína Cuiabana Swift (pct 900 g)", baseQty: 2, unit: "pct", unitCost: 32.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s10", name: "Linguiça Fina de Pernil Apimentada Swift (pct 500 g)", baseQty: 2, unit: "pct", unitCost: 19.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s11", name: "Pão de Alho Baguete Swift (pct 400 g)", baseQty: 3, unit: "pct", unitCost: 13.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s12", name: "Espetinho de Queijo Coalho Swift (pct 385 g)", baseQty: 3, unit: "pct", unitCost: 29.9, group: "Churrasco do Almoço (Swift)" }
-        ]
-      },
-      {
-        id: "ceia_bebidas_acai",
-        name: "🥤 Bebidas e Açaí",
-        desc: "Água, refrigerantes, suco Prat's, Açaí 10 L + 5x Leite Moça + 5x Ninho",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_b1", name: "Água, refrigerantes e suco Prat's", baseQty: 1, unit: "kit", unitCost: 303.0, group: "Bebidas e Sobremesa" },
-          { id: "cc_b2", name: "Açaí (10 L) + 5x Leite Moça + 5x Leite Ninho", baseQty: 1, unit: "kit", unitCost: 292.5, group: "Bebidas e Sobremesa" }
-        ]
-      },
-      {
-        id: "ceia_apoio",
-        name: "🧹 Apoio, Limpeza e Café",
-        desc: "Carvão, descartáveis, limpeza (2 dias) e café da manhã básico",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_p1", name: "Carvão, sacos p/ assar e descartáveis", baseQty: 1, unit: "kit", unitCost: 214.0, group: "Apoio e Limpeza" },
-          { id: "cc_p2", name: "Limpeza, higiene e utilidades (2 dias)", baseQty: 1, unit: "kit", unitCost: 138.2, group: "Apoio e Limpeza" },
-          { id: "cc_p3", name: "Café da manhã básico (café, filtro, açúcar)", baseQty: 1, unit: "kit", unitCost: 73.5, group: "Apoio e Limpeza" }
-        ]
-      }
+  {
+    id: "ceia_natal",
+    name: "Ceia de Natal & Acompanhamentos",
+    basePeople: 20,
+    unitPriceEst: 14.2,
+    items: [
+      { name: "Chester (~7 kg total)", qtyBase: 7.0, unit: "kg", category: "Ceia", priceEst: 262.5 },
+      { name: "Costela Bovina (~5 kg)", qtyBase: 5.0, unit: "kg", category: "Ceia", priceEst: 157.5 },
+      { name: "Manta de Kafta (2 kg carne + recheio)", qtyBase: 1, unit: "kit", category: "Ceia", priceEst: 120.0 },
+      { name: "Duas Lasanhas Grandes (ingredientes)", qtyBase: 2, unit: "un", category: "Ceia", priceEst: 255.8 },
+      { name: "Vinagrete, 2 molhos de alho, maionese e arroz de ceia", qtyBase: 1, unit: "kit", category: "Ceia", priceEst: 261.3 }
     ]
+  },
+  {
+    id: "bebidas_acai",
+    name: "Bebidas, Açaí e Café da Manhã",
+    basePeople: 20,
+    unitPriceEst: 11.4,
+    items: [
+      { name: "Água, refrigerantes e suco Prat's", qtyBase: 1, unit: "kit", category: "Bebidas & Sobremesa", priceEst: 303.0 },
+      { name: "Açaí (10 L) + Leite Moça e Leite Ninho", qtyBase: 1, unit: "kit", category: "Bebidas & Sobremesa", priceEst: 292.5 },
+      { name: "Café da manhã básico (café, filtro, açúcar, limpeza)", qtyBase: 1, unit: "kit", category: "Apoio & Limpeza", priceEst: 211.7 }
+    ]
+  }
+];
+
+let eventData = {
+  participants: {},
+  config: {
+    headcount: 20,
+    selectedRecipes: ["churrasco_swift", "ceia_natal", "bebidas_acai"],
+    customItems: [],
+    checkedIds: {}
   }
 };
 
-const eventStates = {};
-const eventSubTabs = {
-  churras_pais: "participantes",
-  ceia_castelo: "participantes"
-};
-const unsubscribers = {};
+let selectedParticipantIds = new Set();
+let unsubEvent = null;
 
 function escapeHtml(str) {
   return String(str || "")
@@ -256,868 +88,468 @@ function formatBRL(val) {
   });
 }
 
-function formatQty(val, unit) {
-  const num = Number(val || 0);
-  if (unit === "kg" || unit === "L") {
-    return `${(Math.round(num * 10) / 10).toLocaleString("pt-BR")} ${unit}`;
-  }
-  return `${Math.max(1, Math.ceil(num))} ${unit}`;
+function formatQty(qty, unit) {
+  const num = Number(qty || 0);
+  const formatted = Number.isInteger(num)
+    ? String(num)
+    : num.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+  return `${formatted} ${unit || ""}`.trim();
 }
 
-function slugId(prefix) {
-  return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+function getParticipantsArray() {
+  return Object.entries(eventData.participants || {})
+    .map(([id, p]) => ({
+      id,
+      name: p.name || "",
+      status: p.status || "Confirmado",
+      contribution: Number(p.contribution || 0)
+    }))
+    .filter((p) => p.name.trim().length > 0)
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
-async function safeWrite(fn, successMsg) {
-  try {
-    await fn();
-    if (successMsg) showToast(successMsg);
-  } catch (err) {
-    console.error("[Eventos] Erro ao salvar no Firebase:", err);
-    showToast("Erro ao salvar alteração. Verifique sua conexão.", true);
-  }
-}
-
-function normalizeTiersArray(rawTiers) {
-  if (!Array.isArray(rawTiers)) return [];
-  return rawTiers
-    .filter((t) => t && typeof t === "object")
-    .map((t, i) => ({
-      id: String(t.id || `tier_${i}`),
-      name: String(t.name || `Categoria ${i + 1}`),
-      price: Math.max(0, Number(t.price ?? 0)),
-      extraSim: Math.max(0, Math.floor(Number(t.extraSim ?? 0)))
-    }));
-}
-
-function normalizeEventData(eventKey, raw) {
-  const def = EVENT_DEFAULTS[eventKey];
-  const data = raw || {};
-  const hasExplicitTiers = Boolean(data.tiersConfigured) || Array.isArray(data.tiers);
-  const tiers = hasExplicitTiers ? normalizeTiersArray(data.tiers) : def.tiers.map((t) => ({ ...t }));
-
-  return {
-    tiersConfigured: Boolean(data.tiersConfigured),
-    participants: data.participants || {},
-    tiers,
-    budgetCategories:
-      Array.isArray(data.budgetCategories) && data.budgetCategories.length > 0
-        ? data.budgetCategories
-        : def.budgetCategories,
-    shopping: {
-      useAutoHeadcount: data.shopping?.useAutoHeadcount ?? false,
-      manualHeadcount: Number(data.shopping?.manualHeadcount || def.defaultHeadcount),
-      activeRecipes: data.shopping?.activeRecipes || Object.fromEntries(def.recipes.map((r) => [r.id, r.active])),
-      checkedItems: data.shopping?.checkedItems || {},
-      priceOverrides: data.shopping?.priceOverrides || {},
-      customItems: data.shopping?.customItems || {}
-    }
-  };
-}
-
-async function persistTiers(eventKey, nextTiers, successMsg) {
-  const cleanTiers = normalizeTiersArray(nextTiers);
-  if (!eventStates[eventKey]) {
-    eventStates[eventKey] = normalizeEventData(eventKey, {});
-  }
-  eventStates[eventKey].tiers = cleanTiers;
-  eventStates[eventKey].tiersConfigured = true;
-  renderEvent(eventKey);
-
-  await safeWrite(
-    () =>
-      update(ref(db, `eventos/${eventKey}`), {
-        tiers: cleanTiers,
-        tiersConfigured: true
-      }),
-    successMsg
-  );
-}
-
-function getParticipantsList(state) {
-  return Object.entries(state.participants || {})
-    .map(([id, p]) => ({ id, ...p }))
-    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
-}
-
-function computeFinancials(state) {
-  const participants = getParticipantsList(state);
-  const tiers = state.tiers || [];
-
-  const realCountByTier = {};
-  participants.forEach((p) => {
-    realCountByTier[p.tierId] = (realCountByTier[p.tierId] || 0) + 1;
-  });
-
-  const dueFromParticipants = participants.reduce((s, p) => s + Number(p.due || 0), 0);
-  const paidFromParticipants = participants.reduce((s, p) => s + Number(p.paid || 0), 0);
-  const extraSimRevenue = tiers.reduce(
-    (s, t) => s + Number(t.extraSim || 0) * Number(t.price || 0),
-    0
-  );
-
-  const totalToReceive = dueFromParticipants + extraSimRevenue;
-  const totalReceived = paidFromParticipants;
-  const totalBudget = (state.budgetCategories || []).reduce(
-    (s, c) => s + Number(c.amount || 0),
-    0
-  );
-
-  const projectedCash = totalToReceive - totalBudget;
-  const cashInHand = totalReceived - totalBudget;
-
-  return {
-    participants,
-    realCountByTier,
-    dueFromParticipants,
-    extraSimRevenue,
-    totalToReceive,
-    totalReceived,
-    totalBudget,
-    projectedCash,
-    cashInHand
-  };
-}
-
-function computeShoppingItems(eventKey, state) {
-  const def = EVENT_DEFAULTS[eventKey];
-  const participantsCount = Object.keys(state.participants || {}).length;
-  const headcount =
-    state.shopping.useAutoHeadcount && participantsCount > 0
-      ? participantsCount
-      : Math.max(1, Number(state.shopping.manualHeadcount || def.defaultHeadcount));
+function buildShoppingItems() {
+  const cfg = eventData.config || {};
+  const headcount = Math.max(1, Number(cfg.headcount || 20));
+  const selectedIds = new Set(Array.isArray(cfg.selectedRecipes) ? cfg.selectedRecipes : []);
+  const customItems = Array.isArray(cfg.customItems) ? cfg.customItems : [];
+  const checkedMap = cfg.checkedIds || {};
 
   const items = [];
-  def.recipes.forEach((recipe) => {
-    const isActive = state.shopping.activeRecipes?.[recipe.id] !== false;
-    if (!isActive) return;
-
-    const factor = headcount / recipe.basePeople;
-    recipe.items.forEach((it) => {
-      const scaledQty =
-        it.unit === "kg" || it.unit === "L"
-          ? Math.round(it.baseQty * factor * 10) / 10
-          : Math.max(1, Math.ceil(it.baseQty * factor));
-      const defaultEstCost = Math.round(scaledQty * it.unitCost * 100) / 100;
-      const override = state.shopping.priceOverrides?.[it.id];
-      const finalCost = override !== undefined && override !== "" ? Number(override) : defaultEstCost;
-
+  RECIPES.forEach((rec) => {
+    if (!selectedIds.has(rec.id)) return;
+    const factor = headcount / Math.max(1, rec.basePeople || 20);
+    rec.items.forEach((it, idx) => {
+      const id = `rec_${rec.id}_${idx}`;
       items.push({
-        id: it.id,
+        id,
         name: it.name,
-        group: it.group,
-        qtyText: formatQty(scaledQty, it.unit),
-        cost: finalCost,
-        isCustom: false,
-        checked: !!state.shopping.checkedItems?.[it.id]
+        qty: it.qtyBase * factor,
+        unit: it.unit,
+        category: it.category,
+        priceEst: it.priceEst * factor,
+        checked: Boolean(checkedMap[id]),
+        isCustom: false
       });
     });
   });
 
-  Object.entries(state.shopping.customItems || {}).forEach(([id, ci]) => {
+  customItems.forEach((c, idx) => {
+    const id = c.id || `custom_${idx}`;
     items.push({
       id,
-      name: ci.name,
-      group: ci.group || "Itens Avulsos",
-      qtyText: ci.qtyText || "1 un",
-      cost: Number(ci.cost || 0),
+      name: c.name,
+      qty: Number(c.qty || 1),
+      unit: c.unit || "un",
+      category: c.category || "Extras",
+      priceEst: Number(c.priceEst || 0),
+      checked: Boolean(checkedMap[id]),
       isCustom: true,
-      checked: !!ci.checked
+      customIndex: idx
     });
   });
 
-  return { headcount, participantsCount, items };
+  return items;
 }
 
-function renderTierOptionsHTML(tiers, selectedTierId = "") {
-  if (!Array.isArray(tiers) || tiers.length === 0) {
-    return `<option value="" data-price="0">Sem categoria configurada</option>`;
+function renderEventAll() {
+  const allParticipants = getParticipantsArray();
+  const statusFilter = document.getElementById("eventStatusFilter")?.value || "all";
+  const participants =
+    statusFilter === "all"
+      ? allParticipants
+      : allParticipants.filter((p) => p.status === statusFilter);
+
+  const visibleIds = new Set(participants.map((p) => p.id));
+  selectedParticipantIds = new Set(
+    [...selectedParticipantIds].filter((id) => visibleIds.has(id))
+  );
+
+  const shoppingItems = buildShoppingItems();
+  const totalEstimated = shoppingItems.reduce((s, i) => s + i.priceEst, 0);
+  const totalCollected = allParticipants
+    .filter((p) => p.status !== "Desistente")
+    .reduce((s, p) => s + p.contribution, 0);
+  const headcount = Math.max(1, Number(eventData.config?.headcount || 20));
+  const costPerPerson = totalEstimated / headcount;
+  const balance = totalCollected - totalEstimated;
+  const confirmedCount = allParticipants.filter((p) => p.status === "Confirmado").length;
+
+  const setTxt = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+
+  setTxt("eventKpiEstimated", formatBRL(totalEstimated));
+  setTxt("eventKpiCollected", formatBRL(totalCollected));
+  setTxt("eventKpiBalance", `${balance >= 0 ? "+" : ""}${formatBRL(balance)}`);
+  setTxt("eventKpiPerPerson", formatBRL(costPerPerson));
+  setTxt("eventKpiHeadcount", `${confirmedCount} confirmados`);
+
+  const balanceCard = document.getElementById("eventBalanceCard");
+  if (balanceCard) {
+    balanceCard.classList.remove("kpi-positive", "kpi-negative");
+    balanceCard.classList.add(balance >= 0 ? "kpi-positive" : "kpi-negative");
   }
-  const hasSelected = tiers.some((t) => t.id === selectedTierId);
-  return tiers
-    .map((t, idx) => {
-      const isSelected = hasSelected ? t.id === selectedTierId : idx === 0;
-      return `<option value="${escapeHtml(t.id)}" data-price="${Number(t.price || 0)}" ${isSelected ? "selected" : ""}>${escapeHtml(t.name)} (${formatBRL(t.price)})</option>`;
-    })
-    .join("");
-}
 
-function renderEvent(eventKey) {
-  const root = document.getElementById(`event-root-${eventKey}`);
-  const state = eventStates[eventKey];
-  if (!root || !state) return;
-
-  const def = EVENT_DEFAULTS[eventKey];
-  const fin = computeFinancials(state);
-  const shop = computeShoppingItems(eventKey, state);
-  const activeSubTab = eventSubTabs[eventKey] || "participantes";
-
-  const totalShopCost = shop.items.reduce((s, i) => s + Number(i.cost || 0), 0);
-  const checkedShopCount = shop.items.filter((i) => i.checked).length;
-  const defaultDue = state.tiers[0]?.price ?? 0;
-
-  root.innerHTML = `
-    <div class="panel-header">
-      <div>
-        <span class="section-eyebrow">Gestão Completa de Evento</span>
-        <h2 class="panel-title">${def.title}</h2>
-        <p class="section-subtitle" style="margin-top:4px;">${def.subtitle}</p>
-      </div>
-    </div>
-
-    <div class="kpi-grid-5">
-      <div class="kpi-card">
-        <span class="kpi-label">Total a Receber</span>
-        <strong class="kpi-value">${formatBRL(fin.totalToReceive)}</strong>
-        <span class="kpi-sub">${fin.participants.length} inscritos${fin.extraSimRevenue > 0 ? " + simulação" : ""}</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Já Recebido</span>
-        <strong class="kpi-value">${formatBRL(fin.totalReceived)}</strong>
-        <span class="kpi-sub">${fin.participants.filter((p) => p.isPaid).length} quitados</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Gasto Previsto</span>
-        <strong class="kpi-value">${formatBRL(fin.totalBudget)}</strong>
-        <span class="kpi-sub">${state.budgetCategories.length} categorias</span>
-      </div>
-      <div class="kpi-card ${fin.projectedCash >= 0 ? "kpi-positive" : "kpi-negative"}">
-        <span class="kpi-label">Caixa Previsto</span>
-        <strong class="kpi-value">${formatBRL(fin.projectedCash)}</strong>
-        <span class="kpi-sub">A Receber − Gasto</span>
-      </div>
-      <div class="kpi-card ${fin.cashInHand >= 0 ? "kpi-positive" : "kpi-negative"}">
-        <span class="kpi-label">Saldo em Mãos</span>
-        <strong class="kpi-value">${formatBRL(fin.cashInHand)}</strong>
-        <span class="kpi-sub">Recebido − Gasto</span>
-      </div>
-    </div>
-
-    <div class="event-subtabs">
-      <button type="button" class="event-subtab ${activeSubTab === "participantes" ? "active" : ""}" data-subtab="participantes">
-        👥 1. Participantes (${fin.participants.length})
-      </button>
-      <button type="button" class="event-subtab ${activeSubTab === "simulacao" ? "active" : ""}" data-subtab="simulacao">
-        📊 2. Simulação Financeira
-      </button>
-      <button type="button" class="event-subtab ${activeSubTab === "compras" ? "active" : ""}" data-subtab="compras">
-        🛒 3. Lista de Compras (${checkedShopCount}/${shop.items.length})
-      </button>
-    </div>
-
-    <div class="event-section ${activeSubTab === "participantes" ? "active" : ""}" data-section="participantes">
-      <div class="app-card" style="margin-bottom:20px;">
-        <div class="card-head">
-          <h3>➕ Adicionar Participante</h3>
-        </div>
-        <form class="form-row-participant js-add-participant">
-          <div class="form-field">
-            <label>Nome</label>
-            <input type="text" name="name" class="input-field" placeholder="Nome do participante..." required />
-          </div>
-          <div class="form-field">
-            <label>Categoria de Valor</label>
-            <select name="tierId" class="input-field js-tier-select">
-              ${renderTierOptionsHTML(state.tiers)}
-            </select>
-          </div>
-          <div class="form-field">
-            <label>Valor Devido (R$)</label>
-            <input type="number" name="due" class="input-field js-due-input" step="0.01" min="0" inputmode="decimal" value="${defaultDue}" required />
-          </div>
-          <button type="submit" class="btn btn-gold btn-sm">Adicionar</button>
-        </form>
-      </div>
-
-      <div class="app-card">
-        <div class="card-head">
-          <h3>📋 Lista de Participantes</h3>
-          <span class="badge-cat">Confirmados: ${fin.participants.length} | Pagos: ${fin.participants.filter((p) => p.isPaid).length}</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Categoria</th>
-                <th class="num">Devido (R$)</th>
-                <th class="num">Pago (R$)</th>
-                <th class="actions-col">Pago?</th>
-                <th class="actions-col">Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${
-                fin.participants.length === 0
-                  ? `<tr><td colspan="6" class="empty-msg">Nenhum participante cadastrado ainda.</td></tr>`
-                  : fin.participants
-                      .map((p) => {
-                        const matchedTier = state.tiers.find((t) => t.id === p.tierId);
-                        const fallbackLabel = !matchedTier && p.tierId ? ` (${p.tierId})` : "";
-                        return `
-                    <tr class="${p.isPaid ? "row-paid" : ""}">
-                      <td><strong>${escapeHtml(p.name)}</strong></td>
-                      <td>
-                        <select class="inline-select js-p-tier" data-pid="${escapeHtml(p.id)}">
-                          ${
-                            matchedTier
-                              ? renderTierOptionsHTML(state.tiers, p.tierId)
-                              : `<option value="${escapeHtml(p.tierId || "")}" selected>${escapeHtml(p.tierName || p.tierId || "Categoria removida")}</option>${renderTierOptionsHTML(state.tiers)}`
-                          }
-                        </select>
-                        ${fallbackLabel ? `<small style="color:var(--text-muted);">${escapeHtml(fallbackLabel)}</small>` : ""}
-                      </td>
-                      <td class="num">
-                        <input type="number" class="inline-input-num js-p-due" data-pid="${escapeHtml(p.id)}" step="0.01" min="0" inputmode="decimal" value="${Number(p.due || 0)}" />
-                      </td>
-                      <td class="num">
-                        <input type="number" class="inline-input-num js-p-paid" data-pid="${escapeHtml(p.id)}" step="0.01" min="0" inputmode="decimal" value="${Number(p.paid || 0)}" />
-                      </td>
-                      <td class="actions-col">
-                        <input type="checkbox" class="check-paid js-p-check" data-pid="${escapeHtml(p.id)}" ${p.isPaid ? "checked" : ""} />
-                      </td>
-                      <td class="actions-col">
-                        <button type="button" class="btn-delete-row js-p-del" data-pid="${escapeHtml(p.id)}" title="Remover">✕</button>
-                      </td>
-                    </tr>`;
-                      })
-                      .join("")
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <div class="event-section ${activeSubTab === "simulacao" ? "active" : ""}" data-section="simulacao">
-      <div class="event-two-col">
-        <div class="app-card">
-          <div class="card-head">
-            <h3>🎟️ Categorias de Valor (Receitas)</h3>
-            <span class="badge-cat">${state.tiers.length} ${state.tiers.length === 1 ? "categoria" : "categorias"}</span>
-          </div>
-          <p class="empty-msg" style="text-align:left; padding:0 0 12px;">
-            As categorias criadas ou editadas aqui são salvas automaticamente e ficam disponíveis na aba <strong>Participantes</strong>.
-          </p>
-
-          <div class="table-wrap" style="margin-bottom:14px;">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Categoria</th>
-                  <th class="num">Valor (R$)</th>
-                  <th class="num">Inscritos</th>
-                  <th class="num">+ Simular</th>
-                  <th class="actions-col">Ação</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${
-                  state.tiers.length === 0
-                    ? `<tr><td colspan="5" class="empty-msg">Nenhuma categoria cadastrada. Adicione uma abaixo.</td></tr>`
-                    : state.tiers
-                        .map((t, idx) => {
-                          const realCount = fin.realCountByTier[t.id] || 0;
-                          return `
-                      <tr>
-                        <td><strong>${escapeHtml(t.name)}</strong></td>
-                        <td class="num">
-                          <input type="number" class="inline-input-num js-tier-price" data-idx="${idx}" step="1" min="0" inputmode="decimal" value="${Number(t.price || 0)}" />
-                        </td>
-                        <td class="num"><span class="badge-cat">${realCount}</span></td>
-                        <td class="num">
-                          <input type="number" class="inline-input-num js-tier-extra" data-idx="${idx}" step="1" min="0" inputmode="numeric" style="width:70px;" value="${Number(t.extraSim || 0)}" />
-                        </td>
-                        <td class="actions-col">
-                          <button type="button" class="btn-delete-row js-tier-del" data-idx="${idx}" title="Excluir categoria">✕</button>
-                        </td>
-                      </tr>`;
-                        })
-                        .join("")
-                }
-              </tbody>
-            </table>
-          </div>
-
-          <form class="inline-form js-add-tier" style="margin-bottom:0;">
-            <input type="text" name="tierName" class="input-field input-sm" placeholder="Nova categoria (ex: Sócio, Criança)..." required />
-            <input type="number" name="tierPrice" class="input-field input-sm" style="width:120px;" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0" required />
-            <button type="submit" class="btn btn-primary btn-sm">+ Categoria</button>
-          </form>
-        </div>
-
-        <div class="app-card">
-          <div class="card-head">
-            <h3>💸 Gastos Previstos</h3>
-            <span class="badge-cat">Total: ${formatBRL(fin.totalBudget)}</span>
-          </div>
-          <div class="table-wrap" style="margin-bottom:14px;">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Categoria</th>
-                  <th class="num">Previsto (R$)</th>
-                  <th class="actions-col">Ação</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${state.budgetCategories
-                  .map(
-                    (c, idx) => `
-                  <tr>
-                    <td><strong>${escapeHtml(c.name)}</strong></td>
-                    <td class="num">
-                      <input type="number" class="inline-input-num js-budget-amt" data-idx="${idx}" step="10" min="0" inputmode="decimal" value="${Number(c.amount || 0)}" />
-                    </td>
-                    <td class="actions-col">
-                      <button type="button" class="btn-delete-row js-budget-del" data-idx="${idx}" title="Remover">✕</button>
-                    </td>
-                  </tr>`
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
-
-          <form class="inline-form js-add-budget" style="margin-bottom:0;">
-            <input type="text" name="catName" class="input-field input-sm" placeholder="Outro gasto previsto..." required />
-            <input type="number" name="catAmount" class="input-field input-sm" style="width:120px;" step="10" min="0" inputmode="decimal" placeholder="R$ 0" required />
-            <button type="submit" class="btn btn-primary btn-sm">+ Gasto</button>
-          </form>
-        </div>
-      </div>
-    </div>
-
-    <div class="event-section ${activeSubTab === "compras" ? "active" : ""}" data-section="compras">
-      <div class="headcount-bar">
-        <div>
-          <strong style="font-size:1.05rem;">📐 Cálculo Automático por Pessoa</strong>
-          <div style="font-size:0.82rem; color:var(--text-on-dark-muted);">
-            As quantidades e custos das receitas abaixo se ajustam automaticamente ao número de pessoas.
-          </div>
-        </div>
-        <div class="headcount-controls">
-          <label style="font-size:0.84rem; display:flex; align-items:center; gap:6px; cursor:pointer;">
-            <input type="checkbox" class="js-auto-headcount" ${state.shopping.useAutoHeadcount ? "checked" : ""} />
-            Usar inscritos (${shop.participantsCount})
-          </label>
-          <input type="number" class="headcount-input js-manual-headcount" min="1" max="300" inputmode="numeric" value="${shop.headcount}" ${state.shopping.useAutoHeadcount && shop.participantsCount > 0 ? "disabled" : ""} />
-          <span style="font-size:0.84rem; font-weight:700;">pessoas</span>
-          <button type="button" class="btn btn-gold btn-sm js-copy-shop-wa">📋 Copiar Lista</button>
-        </div>
-      </div>
-
-      <div class="recipes-grid">
-        ${def.recipes
-          .map((r) => {
-            const isActive = state.shopping.activeRecipes?.[r.id] !== false;
-            return `
-              <label class="recipe-toggle-card ${isActive ? "active" : ""}">
-                <input type="checkbox" class="js-toggle-recipe" data-rid="${escapeHtml(r.id)}" ${isActive ? "checked" : ""} />
-                <div class="recipe-toggle-info">
-                  <strong>${escapeHtml(r.name)}</strong>
-                  <span>${escapeHtml(r.desc)}</span>
-                </div>
-              </label>`;
-          })
-          .join("")}
-      </div>
-
-      <div class="app-card" style="margin-bottom:20px;">
-        <div class="card-head">
-          <h3>🛒 Checklist de Compras — Estimativa: ${formatBRL(totalShopCost)}</h3>
-          <span class="badge-cat">${checkedShopCount}/${shop.items.length} comprados</span>
-        </div>
-
-        <form class="form-row-custom-item js-add-custom-item">
-          <div class="form-field">
-            <label>Item avulso</label>
-            <input type="text" name="itemName" class="input-field input-sm" placeholder="Ex: Carvão extra, gelo, doce..." required />
-          </div>
-          <div class="form-field">
-            <label>Quantidade</label>
-            <input type="text" name="itemQty" class="input-field input-sm" placeholder="Ex: 2 pcts" value="1 un" />
-          </div>
-          <div class="form-field">
-            <label>Valor (R$)</label>
-            <input type="number" name="itemCost" class="input-field input-sm" step="0.01" min="0" inputmode="decimal" placeholder="0,00" />
-          </div>
-          <button type="submit" class="btn btn-primary btn-sm">+ Item</button>
-        </form>
-
-        <div class="js-shopping-list">
-          ${renderShoppingGroupsHTML(shop.items)}
-        </div>
-      </div>
-    </div>
-  `;
-
-  bindEventHandlers(eventKey, root, state, shop);
-}
-
-function renderShoppingGroupsHTML(items) {
-  if (items.length === 0) {
-    return `<p class="empty-msg">Ative pelo menos uma receita acima ou adicione itens avulsos.</p>`;
+  const headInput = document.getElementById("eventHeadcountInput");
+  if (headInput && document.activeElement !== headInput) {
+    headInput.value = headcount;
   }
-  const groups = {};
-  items.forEach((it) => {
-    if (!groups[it.group]) groups[it.group] = [];
-    groups[it.group].push(it);
-  });
 
-  return Object.entries(groups)
-    .map(([groupName, groupItems]) => {
-      const subtotal = groupItems.reduce((s, i) => s + Number(i.cost || 0), 0);
+  const bulkBtn = document.getElementById("btnDeleteSelectedParticipants");
+  const selectAllChk = document.getElementById("selectAllParticipantsChk");
+  if (bulkBtn) {
+    bulkBtn.disabled = selectedParticipantIds.size === 0;
+    bulkBtn.textContent =
+      selectedParticipantIds.size > 0
+        ? `Excluir selecionados (${selectedParticipantIds.size})`
+        : "Excluir selecionados";
+  }
+  if (selectAllChk) {
+    selectAllChk.checked =
+      participants.length > 0 && participants.every((p) => selectedParticipantIds.has(p.id));
+  }
+
+  const partBody = document.getElementById("eventParticipantsBody");
+  if (partBody) {
+    if (participants.length === 0) {
+      partBody.innerHTML = `<tr><td colspan="5" class="empty-msg">Nenhum participante encontrado para este filtro.</td></tr>`;
+    } else {
+      partBody.innerHTML = participants
+        .map((p) => {
+          const isSelected = selectedParticipantIds.has(p.id);
+          return `
+            <tr class="${p.status === "Pago" ? "row-paid" : ""}">
+              <td style="width:36px;text-align:center;">
+                <input
+                  type="checkbox"
+                  class="js-part-select"
+                  data-pid="${escapeHtml(p.id)}"
+                  ${isSelected ? "checked" : ""}
+                />
+              </td>
+              <td><strong>${escapeHtml(p.name)}</strong></td>
+              <td>
+                <select class="inline-select js-part-status" data-pid="${escapeHtml(p.id)}">
+                  <option value="Confirmado" ${p.status === "Confirmado" ? "selected" : ""}>Confirmado</option>
+                  <option value="Pago" ${p.status === "Pago" ? "selected" : ""}>Pago</option>
+                  <option value="Pendente" ${p.status === "Pendente" ? "selected" : ""}>Pendente</option>
+                  <option value="Desistente" ${p.status === "Desistente" ? "selected" : ""}>Desistente</option>
+                </select>
+              </td>
+              <td class="num">
+                <input
+                  type="number"
+                  class="inline-input-num js-part-contrib"
+                  data-pid="${escapeHtml(p.id)}"
+                  step="0.01"
+                  min="0"
+                  value="${p.contribution.toFixed(2)}"
+                />
+              </td>
+              <td class="actions-col">
+                <button type="button" class="btn-delete-row js-del-part" data-pid="${escapeHtml(p.id)}" title="Remover">✕</button>
+              </td>
+            </tr>`;
+        })
+        .join("");
+    }
+  }
+
+  const recipesGrid = document.getElementById("eventRecipesGrid");
+  if (recipesGrid) {
+    const selectedSet = new Set(eventData.config?.selectedRecipes || []);
+    recipesGrid.innerHTML = RECIPES.map((rec) => {
+      const active = selectedSet.has(rec.id);
+      const factor = headcount / Math.max(1, rec.basePeople || 20);
+      const recTotal = rec.items.reduce((s, it) => s + it.priceEst * factor, 0);
       return `
-        <div class="shopping-group-title">
-          <span>${escapeHtml(groupName)}</span>
-          <span>${formatBRL(subtotal)}</span>
-        </div>
-        ${groupItems
-          .map(
-            (it) => `
-          <div class="shopping-item-row ${it.checked ? "checked" : ""}">
-            <input type="checkbox" class="check-paid js-shop-check" data-id="${escapeHtml(it.id)}" data-custom="${it.isCustom}" ${it.checked ? "checked" : ""} />
-            <div class="shop-item-name">
-              ${escapeHtml(it.name)}
+        <label class="recipe-toggle-card ${active ? "active" : ""}">
+          <input type="checkbox" class="js-recipe-toggle" value="${escapeHtml(rec.id)}" ${active ? "checked" : ""} />
+          <div class="recipe-toggle-info">
+            <strong>${escapeHtml(rec.name)}</strong>
+            <span>Estimativa p/ ${headcount} pessoas: <strong>${formatBRL(recTotal)}</strong></span>
+          </div>
+        </label>`;
+    }).join("");
+  }
+
+  const shopList = document.getElementById("eventShoppingList");
+  if (shopList) {
+    if (shoppingItems.length === 0) {
+      shopList.innerHTML = `<p class="empty-msg">Selecione ao menos um cardápio ou adicione itens avulsos.</p>`;
+    } else {
+      const grouped = {};
+      shoppingItems.forEach((it) => {
+        if (!grouped[it.category]) grouped[it.category] = [];
+        grouped[it.category].push(it);
+      });
+
+      shopList.innerHTML = Object.entries(grouped)
+        .map(([cat, list]) => {
+          const catSum = list.reduce((s, x) => s + x.priceEst, 0);
+          return `
+            <div class="shopping-group-title">
+              <span>${escapeHtml(cat)}</span>
+              <span>${formatBRL(catSum)}</span>
             </div>
-            <span class="qty-pill">${escapeHtml(it.qtyText)}</span>
-            <input type="number" class="inline-input-num js-shop-price" data-id="${escapeHtml(it.id)}" data-custom="${it.isCustom}" step="0.01" min="0" inputmode="decimal" value="${Number(it.cost || 0).toFixed(2)}" title="Editar preço estimado ou real" />
-            ${
-              it.isCustom
-                ? `<button type="button" class="btn-delete-row js-shop-del" data-id="${escapeHtml(it.id)}" title="Excluir item avulso">✕</button>`
-                : `<span style="width:28px;"></span>`
-            }
-          </div>`
-          )
-          .join("")}
-      `;
-    })
-    .join("");
+            ${list
+              .map(
+                (it) => `
+              <div class="shopping-item-row ${it.checked ? "checked" : ""}">
+                <input type="checkbox" class="js-shop-check" data-iid="${escapeHtml(it.id)}" ${it.checked ? "checked" : ""} />
+                <span class="shop-item-name">${escapeHtml(it.name)}</span>
+                <span class="qty-pill">${escapeHtml(formatQty(it.qty, it.unit))}</span>
+                <strong style="text-align:right;font-size:0.84rem;">${formatBRL(it.priceEst)}</strong>
+                ${
+                  it.isCustom
+                    ? `<button type="button" class="btn-delete-row js-del-custom" data-cidx="${it.customIndex}" title="Remover item">✕</button>`
+                    : `<span></span>`
+                }
+              </div>`
+              )
+              .join("")}`;
+        })
+        .join("");
+    }
+  }
+
+  bindEventRowListeners();
 }
 
-function bindEventHandlers(eventKey, root, state, shop) {
-  const basePath = `eventos/${eventKey}`;
-
-  root.querySelectorAll(".event-subtab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      eventSubTabs[eventKey] = btn.dataset.subtab;
-      renderEvent(eventKey);
-    });
-  });
-
-  const tierSel = root.querySelector(".js-tier-select");
-  const dueInput = root.querySelector(".js-due-input");
-  tierSel?.addEventListener("change", () => {
-    const opt = tierSel.options[tierSel.selectedIndex];
-    if (opt && dueInput) dueInput.value = opt.dataset.price || 0;
-  });
-
-  root.querySelector(".js-add-participant")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const name = String(fd.get("name") || "").trim();
-    const tierId = String(fd.get("tierId") || "");
-    const due = Math.max(0, Number(fd.get("due") || 0));
-    if (!name) return;
-    const chosenTier = state.tiers.find((t) => t.id === tierId);
-
-    await safeWrite(
-      () =>
-        set(push(ref(db, `${basePath}/participants`)), {
-          name,
-          tierId,
-          tierName: chosenTier ? chosenTier.name : tierId,
-          due,
-          paid: 0,
-          isPaid: false,
-          createdAt: Date.now()
-        }),
-      `${name} adicionado!`
-    );
-  });
-
-  root.querySelectorAll(".js-p-tier").forEach((sel) => {
-    sel.addEventListener("change", async (e) => {
-      const pid = e.target.dataset.pid;
-      const newTierId = e.target.value;
-      const tier = state.tiers.find((t) => t.id === newTierId);
-      const updates = {
-        tierId: newTierId,
-        tierName: tier ? tier.name : newTierId
-      };
-      if (tier) updates.due = Number(tier.price || 0);
-      await safeWrite(() => update(ref(db, `${basePath}/participants/${pid}`), updates));
-    });
-  });
-
-  root.querySelectorAll(".js-p-due").forEach((inp) => {
-    inp.addEventListener("change", async (e) => {
-      const pid = e.target.dataset.pid;
-      await safeWrite(() =>
-        update(ref(db, `${basePath}/participants/${pid}`), {
-          due: Math.max(0, Number(e.target.value || 0))
-        })
-      );
-    });
-  });
-
-  root.querySelectorAll(".js-p-paid").forEach((inp) => {
-    inp.addEventListener("change", async (e) => {
-      const pid = e.target.dataset.pid;
-      const paidVal = Math.max(0, Number(e.target.value || 0));
-      const p = state.participants[pid];
-      await safeWrite(() =>
-        update(ref(db, `${basePath}/participants/${pid}`), {
-          paid: paidVal,
-          isPaid: p ? paidVal >= Number(p.due || 0) && Number(p.due || 0) > 0 : false
-        })
-      );
-    });
-  });
-
-  root.querySelectorAll(".js-p-check").forEach((chk) => {
-    chk.addEventListener("change", async (e) => {
-      const pid = e.target.dataset.pid;
-      const p = state.participants[pid];
-      if (!p) return;
-      const checked = e.target.checked;
-      await safeWrite(() =>
-        update(ref(db, `${basePath}/participants/${pid}`), {
-          isPaid: checked,
-          paid: checked ? Number(p.due || 0) : 0
-        })
-      );
-    });
-  });
-
-  root.querySelectorAll(".js-p-del").forEach((btn) => {
-    btn.addEventListener("click", async (e) => {
-      const pid = e.target.dataset.pid;
-      if (!confirm("Remover este participante?")) return;
-      await safeWrite(() => remove(ref(db, `${basePath}/participants/${pid}`)), "Participante removido.");
-    });
-  });
-
-  root.querySelectorAll(".js-tier-price").forEach((inp) => {
-    inp.addEventListener("change", async (e) => {
-      const idx = Number(e.target.dataset.idx);
-      const updated = state.tiers.map((t, i) =>
-        i === idx ? { ...t, price: Math.max(0, Number(e.target.value || 0)) } : t
-      );
-      await persistTiers(eventKey, updated);
-    });
-  });
-
-  root.querySelectorAll(".js-tier-extra").forEach((inp) => {
-    inp.addEventListener("change", async (e) => {
-      const idx = Number(e.target.dataset.idx);
-      const updated = state.tiers.map((t, i) =>
-        i === idx ? { ...t, extraSim: Math.max(0, Math.floor(Number(e.target.value || 0))) } : t
-      );
-      await persistTiers(eventKey, updated);
-    });
-  });
-
-  root.querySelectorAll(".js-tier-del").forEach((btn) => {
-    btn.addEventListener("click", async (e) => {
-      const idx = Number(e.target.dataset.idx);
-      const targetTier = state.tiers[idx];
-      if (!targetTier) return;
-      if (!confirm(`Excluir a categoria "${targetTier.name}"?`)) return;
-      const updated = state.tiers.filter((_, i) => i !== idx);
-      await persistTiers(eventKey, updated, `Categoria "${targetTier.name}" removida.`);
-    });
-  });
-
-  root.querySelector(".js-add-tier")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const name = String(fd.get("tierName") || "").trim();
-    const price = Math.max(0, Number(fd.get("tierPrice") || 0));
-    if (!name) return;
-    const updated = [...state.tiers, { id: slugId("tier"), name, price, extraSim: 0 }];
-    await persistTiers(eventKey, updated, `Categoria "${name}" adicionada!`);
-  });
-
-  root.querySelectorAll(".js-budget-amt").forEach((inp) => {
-    inp.addEventListener("change", async (e) => {
-      const idx = Number(e.target.dataset.idx);
-      const updated = state.budgetCategories.map((c, i) =>
-        i === idx ? { ...c, amount: Math.max(0, Number(e.target.value || 0)) } : c
-      );
-      await safeWrite(() => set(ref(db, `${basePath}/budgetCategories`), updated));
-    });
-  });
-
-  root.querySelectorAll(".js-budget-del").forEach((btn) => {
-    btn.addEventListener("click", async (e) => {
-      const idx = Number(e.target.dataset.idx);
-      if (!confirm("Remover esta categoria de gasto?")) return;
-      const updated = state.budgetCategories.filter((_, i) => i !== idx);
-      await safeWrite(() => set(ref(db, `${basePath}/budgetCategories`), updated), "Gasto removido.");
-    });
-  });
-
-  root.querySelector(".js-add-budget")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const name = String(fd.get("catName") || "").trim();
-    const amount = Math.max(0, Number(fd.get("catAmount") || 0));
-    if (!name) return;
-    const updated = [...state.budgetCategories, { id: slugId("cat"), name, amount }];
-    await safeWrite(() => set(ref(db, `${basePath}/budgetCategories`), updated), `Gasto "${name}" adicionado!`);
-  });
-
-  root.querySelector(".js-auto-headcount")?.addEventListener("change", async (e) => {
-    await safeWrite(() =>
-      update(ref(db, `${basePath}/shopping`), { useAutoHeadcount: e.target.checked })
-    );
-  });
-
-  root.querySelector(".js-manual-headcount")?.addEventListener("change", async (e) => {
-    const val = Math.max(1, Math.min(300, Math.floor(Number(e.target.value || 1))));
-    await safeWrite(() =>
-      update(ref(db, `${basePath}/shopping`), { manualHeadcount: val })
-    );
-  });
-
-  root.querySelectorAll(".js-toggle-recipe").forEach((chk) => {
-    chk.addEventListener("change", async (e) => {
-      const rid = e.target.dataset.rid;
-      await safeWrite(() =>
-        set(ref(db, `${basePath}/shopping/activeRecipes/${rid}`), e.target.checked)
-      );
-    });
-  });
-
-  root.querySelector(".js-add-custom-item")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const name = String(fd.get("itemName") || "").trim();
-    const qtyText = String(fd.get("itemQty") || "1 un").trim();
-    const cost = Math.max(0, Number(fd.get("itemCost") || 0));
-    if (!name) return;
-    await safeWrite(
-      () => set(push(ref(db, `${basePath}/shopping/customItems`)), { name, qtyText, cost, group: "Itens Avulsos", checked: false }),
-      "Item adicionado à lista!"
-    );
-  });
-
-  root.querySelectorAll(".js-shop-check").forEach((chk) => {
-    chk.addEventListener("change", async (e) => {
-      const id = e.target.dataset.id;
-      const isCustom = e.target.dataset.custom === "true";
-      const checked = e.target.checked;
-      if (isCustom) {
-        await safeWrite(() => update(ref(db, `${basePath}/shopping/customItems/${id}`), { checked }));
+function bindEventRowListeners() {
+  document.querySelectorAll(".js-part-select").forEach((chk) => {
+    chk.onchange = () => {
+      const pid = chk.dataset.pid;
+      if (!pid) return;
+      if (chk.checked) {
+        selectedParticipantIds.add(pid);
       } else {
-        await safeWrite(() => set(ref(db, `${basePath}/shopping/checkedItems/${id}`), checked));
+        selectedParticipantIds.delete(pid);
       }
+      renderEventAll();
+    };
+  });
+
+  document.querySelectorAll(".js-part-status").forEach((sel) => {
+    sel.onchange = async () => {
+      const pid = sel.dataset.pid;
+      if (!pid) return;
+      await set(ref(db, `evento/participants/${pid}/status`), sel.value);
+      showToast("Status atualizado.");
+    };
+  });
+
+  document.querySelectorAll(".js-part-contrib").forEach((inp) => {
+    inp.onchange = async () => {
+      const pid = inp.dataset.pid;
+      if (!pid) return;
+      const val = Math.max(0, Number(inp.value || 0));
+      await set(ref(db, `evento/participants/${pid}/contribution`), val);
+      showToast("Contribuição atualizada.");
+    };
+  });
+
+  document.querySelectorAll(".js-del-part").forEach((btn) => {
+    btn.onclick = async () => {
+      const pid = btn.dataset.pid;
+      if (!pid) return;
+      selectedParticipantIds.delete(pid);
+      await remove(ref(db, `evento/participants/${pid}`));
+      showToast("Participante removido.");
+    };
+  });
+
+  document.querySelectorAll(".js-recipe-toggle").forEach((chk) => {
+    chk.onchange = async () => {
+      const current = new Set(eventData.config?.selectedRecipes || []);
+      if (chk.checked) current.add(chk.value);
+      else current.delete(chk.value);
+      await set(ref(db, "evento/config/selectedRecipes"), [...current]);
+    };
+  });
+
+  document.querySelectorAll(".js-shop-check").forEach((chk) => {
+    chk.onchange = async () => {
+      const iid = chk.dataset.iid;
+      if (!iid) return;
+      await set(ref(db, `evento/config/checkedIds/${iid}`), chk.checked);
+    };
+  });
+
+  document.querySelectorAll(".js-del-custom").forEach((btn) => {
+    btn.onclick = async () => {
+      const idx = Number(btn.dataset.cidx);
+      const list = [...(eventData.config?.customItems || [])];
+      list.splice(idx, 1);
+      await set(ref(db, "evento/config/customItems"), list);
+      showToast("Item avulso removido.");
+    };
+  });
+}
+
+function initEventSubtabsAndForms() {
+  document.querySelectorAll(".event-subtab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.dataset.eventTab;
+      document.querySelectorAll(".event-subtab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      document.querySelectorAll(".event-section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === `eventSec-${target}`);
+      });
     });
   });
 
-  root.querySelectorAll(".js-shop-price").forEach((inp) => {
-    inp.addEventListener("change", async (e) => {
-      const id = e.target.dataset.id;
-      const isCustom = e.target.dataset.custom === "true";
-      const cost = Math.max(0, Number(e.target.value || 0));
-      if (isCustom) {
-        await safeWrite(() => update(ref(db, `${basePath}/shopping/customItems/${id}`), { cost }));
-      } else {
-        await safeWrite(() => set(ref(db, `${basePath}/shopping/priceOverrides/${id}`), cost));
-      }
-    });
+  document.getElementById("eventStatusFilter")?.addEventListener("change", () => {
+    renderEventAll();
   });
 
-  root.querySelectorAll(".js-shop-del").forEach((btn) => {
-    btn.addEventListener("click", async (e) => {
-      const id = e.target.dataset.id;
-      await safeWrite(() => remove(ref(db, `${basePath}/shopping/customItems/${id}`)), "Item removido.");
-    });
+  document.getElementById("selectAllParticipantsChk")?.addEventListener("change", (e) => {
+    const checked = Boolean(e.target.checked);
+    const allParticipants = getParticipantsArray();
+    const statusFilter = document.getElementById("eventStatusFilter")?.value || "all";
+    const visible =
+      statusFilter === "all"
+        ? allParticipants
+        : allParticipants.filter((p) => p.status === statusFilter);
+
+    if (checked) {
+      visible.forEach((p) => selectedParticipantIds.add(p.id));
+    } else {
+      visible.forEach((p) => selectedParticipantIds.delete(p.id));
+    }
+    renderEventAll();
   });
 
-  root.querySelector(".js-copy-shop-wa")?.addEventListener("click", async () => {
-    const def = EVENT_DEFAULTS[eventKey];
-    const total = shop.items.reduce((s, i) => s + Number(i.cost || 0), 0);
-    const groups = {};
-    shop.items.forEach((it) => {
-      if (!groups[it.group]) groups[it.group] = [];
-      groups[it.group].push(it);
+  document.getElementById("btnDeleteSelectedParticipants")?.addEventListener("click", async () => {
+    const ids = [...selectedParticipantIds];
+    if (ids.length === 0) return;
+    const confirmed = confirm(
+      `Deseja realmente excluir ${ids.length} participante(s) selecionado(s)?`
+    );
+    if (!confirmed) return;
+
+    await Promise.all(ids.map((pid) => remove(ref(db, `evento/participants/${pid}`))));
+    selectedParticipantIds.clear();
+    showToast(`${ids.length} participante(s) excluído(s).`);
+  });
+
+  document.getElementById("formAddParticipant")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = String(document.getElementById("partName")?.value || "").trim();
+    const status = document.getElementById("partStatus")?.value || "Confirmado";
+    const contribution = Math.max(0, Number(document.getElementById("partContrib")?.value || 0));
+    if (!name) return;
+
+    await set(push(ref(db, "evento/participants")), {
+      name,
+      status,
+      contribution,
+      createdAt: Date.now()
     });
+    e.target.reset();
+    showToast(`${name} adicionado ao evento.`);
+  });
+
+  document.getElementById("eventHeadcountInput")?.addEventListener("change", async (e) => {
+    const val = Math.max(1, Math.min(200, Number(e.target.value || 20)));
+    await set(ref(db, "evento/config/headcount"), val);
+    showToast(`Quantidade ajustada para ${val} pessoas.`);
+  });
+
+  document.getElementById("formAddCustomShopItem")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = String(document.getElementById("customItemName")?.value || "").trim();
+    const qty = Math.max(0.1, Number(document.getElementById("customItemQty")?.value || 1));
+    const unit = String(document.getElementById("customItemUnit")?.value || "un").trim() || "un";
+    const priceEst = Math.max(0, Number(document.getElementById("customItemPrice")?.value || 0));
+    if (!name) return;
+
+    const list = [...(eventData.config?.customItems || [])];
+    list.push({
+      id: `custom_${Date.now()}`,
+      name,
+      qty,
+      unit,
+      category: "Extras",
+      priceEst
+    });
+    await set(ref(db, "evento/config/customItems"), list);
+    e.target.reset();
+    showToast("Item adicionado à lista de compras.");
+  });
+
+  document.getElementById("btnCopyShoppingList")?.addEventListener("click", async () => {
+    const items = buildShoppingItems();
+    const headcount = Math.max(1, Number(eventData.config?.headcount || 20));
+    const total = items.reduce((s, i) => s + i.priceEst, 0);
 
     const lines = [
-      `*${def.title} — Lista de Compras (${shop.headcount} pessoas)*`,
+      `*Lista de Compras — Confraternização (${headcount} pessoas)*`,
+      `Estimativa total: *${formatBRL(total)}*`,
       ""
     ];
-    Object.entries(groups).forEach(([gName, gItems]) => {
-      lines.push(`*${gName}*`);
-      gItems.forEach((it) => {
-        const mark = it.checked ? "✅" : "⬜";
-        lines.push(`${mark} ${it.name} — ${it.qtyText} (${formatBRL(it.cost)})`);
-      });
-      lines.push("");
+    items.forEach((it) => {
+      const mark = it.checked ? "✅" : "⬜";
+      lines.push(`${mark} ${it.name} — ${formatQty(it.qty, it.unit)} (~${formatBRL(it.priceEst)})`);
     });
-    lines.push(`*Estimativa total:* ${formatBRL(total)}`);
 
     const ok = await copyTextToClipboard(lines.join("\n"));
-    if (ok) {
-      showToast("Lista copiada para o WhatsApp!");
-    } else {
-      showToast("Não foi possível copiar automaticamente.", true);
-    }
+    showToast(ok ? "Lista copiada para o WhatsApp!" : "Falha ao copiar.", !ok);
+  });
+
+  document.getElementById("btnCopyEventSummary")?.addEventListener("click", async () => {
+    const participants = getParticipantsArray();
+    const items = buildShoppingItems();
+    const totalEst = items.reduce((s, i) => s + i.priceEst, 0);
+    const totalCol = participants
+      .filter((p) => p.status !== "Desistente")
+      .reduce((s, p) => s + p.contribution, 0);
+    const bal = totalCol - totalEst;
+
+    const lines = [
+      "*Resumo Financeiro — Evento República Castelo*",
+      `Custo estimado: *${formatBRL(totalEst)}*`,
+      `Arrecadado: *${formatBRL(totalCol)}*`,
+      `Saldo: *${bal >= 0 ? "+" : ""}${formatBRL(bal)}*`,
+      `Participantes: ${participants.length}`
+    ];
+
+    const ok = await copyTextToClipboard(lines.join("\n"));
+    showToast(ok ? "Resumo financeiro copiado!" : "Falha ao copiar.", !ok);
   });
 }
 
-function subscribeEvent(eventKey) {
-  if (unsubscribers[eventKey]) return;
-  const eventRef = ref(db, `eventos/${eventKey}`);
-  unsubscribers[eventKey] = onValue(
-    eventRef,
-    async (snapshot) => {
-      const rawVal = snapshot.val();
-      const normalized = normalizeEventData(eventKey, rawVal);
-      eventStates[eventKey] = normalized;
-
-      // Garante que o array inicial de categorias seja persistido no banco na primeira abertura
-      // para que exclusões, adições e edições não voltem ao padrão em recargas futuras
-      if (!rawVal || (!rawVal.tiersConfigured && !Array.isArray(rawVal.tiers))) {
-        try {
-          await update(eventRef, {
-            tiers: normalized.tiers,
-            tiersConfigured: true
-          });
-        } catch (err) {
-          console.warn("[Eventos] Não foi possível inicializar tiersConfigured:", err);
-        }
+function subscribeEvent() {
+  if (unsubEvent) return;
+  unsubEvent = onValue(ref(db, "evento"), (snap) => {
+    const val = snap.val() || {};
+    eventData = {
+      participants: val.participants || {},
+      config: {
+        headcount: Number(val.config?.headcount ?? 20),
+        selectedRecipes: Array.isArray(val.config?.selectedRecipes)
+          ? val.config.selectedRecipes
+          : ["churrasco_swift", "ceia_natal", "bebidas_acai"],
+        customItems: Array.isArray(val.config?.customItems) ? val.config.customItems : [],
+        checkedIds: val.config?.checkedIds || {}
       }
-
-      renderEvent(eventKey);
-    },
-    (err) => {
-      console.error(`[Eventos] Erro ao carregar ${eventKey}:`, err);
-      showToast("Erro ao sincronizar dados do evento.", true);
-    }
-  );
-}
-
-function unsubscribeAll() {
-  Object.keys(unsubscribers).forEach((k) => {
-    if (typeof unsubscribers[k] === "function") unsubscribers[k]();
-    delete unsubscribers[k];
+    };
+    renderEventAll();
   });
 }
 
-function syncEventsAuth(authorized) {
+function syncEventAuth(authorized) {
   if (authorized) {
-    Object.keys(EVENT_DEFAULTS).forEach(subscribeEvent);
-  } else {
-    unsubscribeAll();
+    subscribeEvent();
+  } else if (typeof unsubEvent === "function") {
+    unsubEvent();
+    unsubEvent = null;
   }
 }
 
-window.addEventListener("castelo:authchange", (e) => {
-  syncEventsAuth(Boolean(e.detail?.authorized));
-});
-
-syncEventsAuth(isAuthorizedUser(getCurrentUser()));
+initEventSubtabsAndForms();
+renderEventAll();
+window.addEventListener("castelo:authchange", (e) => syncEventAuth(Boolean(e.detail?.authorized)));
+syncEventAuth(isAuthorizedUser(getCurrentUser()));
