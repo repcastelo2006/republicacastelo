@@ -398,6 +398,7 @@ function initEventSubtabsAndForms() {
       document.querySelectorAll(".event-section").forEach((sec) => {
         sec.classList.toggle("active", sec.id === `eventSec-${target}`);
       });
+      renderEventAll();
     });
   });
 
@@ -541,6 +542,7 @@ function subscribeEvent() {
 }
 
 function syncEventAuth(authorized) {
+  renderEventAll();
   if (authorized) {
     subscribeEvent();
   } else if (typeof unsubEvent === "function") {
@@ -548,6 +550,13 @@ function syncEventAuth(authorized) {
     unsubEvent = null;
   }
 }
+
+document.addEventListener("click", (e) => {
+  const trigger = e.target.closest('[data-tab="eventos"], [href="#eventos"], .js-open-eventos');
+  if (trigger) {
+    setTimeout(() => renderEventAll(), 0);
+  }
+});
 
 initEventSubtabsAndForms();
 renderEventAll();
