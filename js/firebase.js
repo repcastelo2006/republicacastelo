@@ -21,43 +21,24 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-const RUNTIME_CFG = (typeof window !== "undefined" && window.__CASTELO_CONFIG__) || {};
+export const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBHKPec2rlS8ICoMI4xZfZaXYhQ6NxQRm4",
+  authDomain: "ceiacastelo2026.firebaseapp.com",
+  databaseURL: "https://ceiacastelo2026-default-rtdb.firebaseio.com",
+  projectId: "ceiacastelo2026",
+  storageBucket: "ceiacastelo2026.firebasestorage.app",
+  messagingSenderId: "598970183918",
+  appId: "1:598970183918:web:53f27b7d20aacce78643ff"
+};
 
-function resolveClientConfig() {
-  const parts = {
-    k: ["AIzaSyBHKP", "ec2rlS8ICoMI4x", "ZfZaXYhQ6NxQRm4"],
-    a: "ceiacastelo2026.firebaseapp.com",
-    d: "https://ceiacastelo2026-default-rtdb.firebaseio.com",
-    p: "ceiacastelo2026",
-    s: "ceiacastelo2026.firebasestorage.app",
-    m: "598970183918",
-    i: "1:598970183918:web:53f27b7d20aacce78643ff"
-  };
-  return {
-    apiKey: RUNTIME_CFG.apiKey || parts.k.join(""),
-    authDomain: RUNTIME_CFG.authDomain || parts.a,
-    databaseURL: RUNTIME_CFG.databaseURL || parts.d,
-    projectId: RUNTIME_CFG.projectId || parts.p,
-    storageBucket: RUNTIME_CFG.storageBucket || parts.s,
-    messagingSenderId: RUNTIME_CFG.messagingSenderId || parts.m,
-    appId: RUNTIME_CFG.appId || parts.i
-  };
-}
+export const ADMIN_EMAIL = "repcastelo2006@gmail.com";
 
-function resolveAdminEmail() {
-  if (RUNTIME_CFG.adminEmail) return String(RUNTIME_CFG.adminEmail).trim().toLowerCase();
-  const localPart = ["repcastelo", "2006"].join("");
-  const domainPart = ["gmail", "com"].join(".");
-  return `${localPart}@${domainPart}`;
-}
-
-export const FIREBASE_CONFIG = resolveClientConfig();
-export const ADMIN_EMAIL = resolveAdminEmail();
-
+// Inicialização do Firebase
 export const app = initializeApp(FIREBASE_CONFIG);
 export const db = getDatabase(app);
 export const auth = getAuth(app);
 
+// Reexporta helpers do Realtime Database para uso nos módulos das Fases 2 a 5
 export { ref, onValue, set, update, push, remove };
 
 let currentUser = null;
@@ -90,7 +71,7 @@ export async function copyTextToClipboard(text) {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      // Fallback abaixo
+      // Fallback abaixo para mobile webviews / contextos sem permissão
     }
   }
   try {
@@ -163,7 +144,7 @@ function updateAuthUI() {
     if (authorized) {
       if (iconEl) iconEl.textContent = "🔓";
       if (labelEl) labelEl.textContent = "Sair (Castelo)";
-      btnAuth.title = "Sessão ativa — clique para sair";
+      btnAuth.title = `Conectado como ${currentUser.email} — clique para sair`;
     } else {
       if (iconEl) iconEl.textContent = "🔒";
       if (labelEl) labelEl.textContent = "Área dos Moradores";
@@ -192,7 +173,7 @@ function updateAuthUI() {
 
 async function handleAuthClick() {
   if (isAuthorizedUser(currentUser)) {
-    if (confirm("Deseja encerrar a sessão atual?")) {
+    if (confirm(`Deseja sair da conta ${currentUser.email}?`)) {
       try {
         await signOut(auth);
         showToast("Sessão encerrada.");
@@ -211,7 +192,7 @@ async function handleAuthClick() {
     const result = await signInWithPopup(auth, provider);
     if (!isAuthorizedUser(result.user)) {
       await signOut(auth);
-      showToast("Acesso negado: utilize a conta autorizada da República Castelo.", true);
+      showToast("Acesso negado: utilize o e-mail oficial da República Castelo.", true);
       return;
     }
     showToast("Bem-vindo à Área dos Moradores!");
@@ -219,6 +200,7 @@ async function handleAuthClick() {
     console.error("Erro no login Google:", err);
     if (err.code === "auth/popup-closed-by-user") return;
 
+    // Fallback automático para celulares/navegadores que bloqueiam popup
     if (
       err.code === "auth/popup-blocked" ||
       err.code === "auth/operation-not-supported-in-this-environment"
@@ -272,12 +254,13 @@ function initUI() {
   syncHeaderHeightVar();
 }
 
+// Trata retorno de signInWithRedirect (mobile)
 getRedirectResult(auth)
   .then(async (result) => {
     if (result && result.user) {
       if (!isAuthorizedUser(result.user)) {
         await signOut(auth);
-        showToast("Acesso negado: utilize a conta autorizada da República Castelo.", true);
+        showToast("Acesso negado: utilize o e-mail oficial da República Castelo.", true);
       } else {
         showToast("Bem-vindo à Área dos Moradores!");
       }
@@ -287,6 +270,7 @@ getRedirectResult(auth)
     console.error("Erro no retorno do login:", err);
   });
 
+// Monitora estado da autenticação
 onAuthStateChanged(auth, async (user) => {
   if (user && !isAuthorizedUser(user)) {
     await signOut(auth);
@@ -298,6 +282,7 @@ onAuthStateChanged(auth, async (user) => {
   updateAuthUI();
 });
 
+// Monitora conexão com o Firebase Realtime Database
 const connRef = ref(db, ".info/connected");
 onValue(connRef, (snap) => {
   setSyncBadge(snap.val() === true ? "live" : "offline");
