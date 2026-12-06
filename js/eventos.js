@@ -138,101 +138,799 @@ const EVENT_DEFAULTS = {
       { id: "isento", name: "Isento", price: 0, extraSim: 0 }
     ],
     budgetCategories: [
-      { id: "acougue", name: "Açougue", amount: 1510 },
-      { id: "mercado", name: "Mercado", amount: 1540 },
+      { id: "acougue", name: "Açougue Swift", amount: 969.4 },
+      { id: "mercado", name: "Mercado (Ceia + Café + Bebidas)", amount: 2647.2 },
       { id: "aluguel", name: "Aluguel", amount: 0 },
       { id: "chopp", name: "Chopp", amount: 800 },
       { id: "churrasqueiro", name: "Churrasqueiro", amount: 0 },
       { id: "faxineira", name: "Faxineira", amount: 250 }
     ],
     recipes: [
-      {
-        id: "ceia_carnes",
-        name: "🍗 Carnes e Aves da Ceia",
-        desc: "2 Chesters, 1 Costela Bovina e Manta de Kafta",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_c1", name: "Chesters Perdigão (~3,5 kg cada)", baseQty: 7.0, unit: "kg", unitCost: 37.5, group: "Açougue e Frios (Ceia)" },
-          { id: "cc_c2", name: "Costela Bovina Friboi / Reserva", baseQty: 5.0, unit: "kg", unitCost: 31.5, group: "Açougue e Frios (Ceia)" },
-          { id: "cc_c3", name: "Carne Moída p/ Manta de Kafta (Acém/Patinho)", baseQty: 2.0, unit: "kg", unitCost: 43.5, group: "Açougue e Frios (Ceia)" },
-          { id: "cc_c4", name: "Recheio Kafta (300 g bacon + 300 g muçarela + temperos)", baseQty: 1, unit: "kit", unitCost: 33.0, group: "Açougue e Frios (Ceia)" }
-        ]
-      },
-      {
-        id: "ceia_lasanhas",
-        name: "🍝 Duas Lasanhas Grandes",
-        desc: "Carne moída, molho de tomate, muçarela, presunto, massa e molho branco",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_l1", name: "Carne Moída p/ Lasanha (Acém/Patinho)", baseQty: 2.0, unit: "kg", unitCost: 43.5, group: "Lasanhas" },
-          { id: "cc_l2", name: "Sachês de Molho de Tomate (300 g)", baseQty: 6, unit: "un", unitCost: 3.8, group: "Lasanhas" },
-          { id: "cc_l3", name: "Queijo Muçarela fatiado", baseQty: 1.5, unit: "kg", unitCost: 48.0, group: "Lasanhas" },
-          { id: "cc_l4", name: "Presunto Cozido fatiado", baseQty: 1.0, unit: "kg", unitCost: 30.0, group: "Lasanhas" },
-          { id: "cc_l5", name: "Massa para Lasanha (pct 500 g)", baseQty: 2, unit: "pct", unitCost: 8.5, group: "Lasanhas" },
-          { id: "cc_l6", name: "Molho branco (manteiga 200 g + 2 L leite + trigo)", baseQty: 1, unit: "kit", unitCost: 30.0, group: "Lasanhas" }
-        ]
-      },
-      {
-        id: "ceia_acomp",
-        name: "🥗 Acompanhamentos da Ceia",
-        desc: "Arroz de ceia (sem uva passa), salada de maionese, vinagrete e molhos",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_a1", name: "Arroz Branco Tipo 1 (pct 5 kg) + 500 g Bacon", baseQty: 1, unit: "kit", unitCost: 42.5, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a2", name: "Milho, ervilha, azeitona, ovos e castanhas", baseQty: 1, unit: "kit", unitCost: 55.0, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a3", name: "Maionese Hellmann's (pote 500 g)", baseQty: 2, unit: "un", unitCost: 10.4, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a4", name: "Batata Inglesa / Monalisa", baseQty: 4.0, unit: "kg", unitCost: 10.0, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a5", name: "Tomate (2 kg) + Cebola (1,5 kg)", baseQty: 1, unit: "kit", unitCost: 36.0, group: "Acompanhamentos e Hortifruti" },
-          { id: "cc_a6", name: "Alho, pimentão, cenoura, cheiro-verde, sal grosso, celofane e molhos", baseQty: 1, unit: "kit", unitCost: 65.0, group: "Acompanhamentos e Hortifruti" }
-        ]
-      },
-      {
-        id: "ceia_churras_swift",
-        name: "🔥 Churrasco do Almoço (Swift)",
-        desc: "Picanha, Bife Ancho, Alcatra, Suínos, Frango, Linguiças, Pão de Alho e Coalho",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_s1", name: "Picanha Swift Legado 1855", baseQty: 2.5, unit: "kg", unitCost: 89.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s2", name: "Bife Ancho (Entrecôte) Swift Legado 1855", baseQty: 2.5, unit: "kg", unitCost: 59.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s3", name: "Bombom de Alcatra Swift Legado 1855", baseQty: 1.5, unit: "kg", unitCost: 73.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s4", name: "Picanha Suína Temperada Swift", baseQty: 2.0, unit: "kg", unitCost: 28.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s5", name: "Panceta Suína Temperada Swift", baseQty: 1.5, unit: "kg", unitCost: 31.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s6", name: "Meio da Asa (Tulipa) Temperada Swift (pct 1 kg)", baseQty: 2, unit: "pct", unitCost: 31.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s7", name: "Filé de Coxa e Sobrecoxa sem Pele Swift (pct 1 kg)", baseQty: 2, unit: "pct", unitCost: 21.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s8", name: "Linguiça Toscana Swift (pct 700 g)", baseQty: 2, unit: "pct", unitCost: 16.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s9", name: "Linguiça Suína Cuiabana Swift (pct 900 g)", baseQty: 2, unit: "pct", unitCost: 32.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s10", name: "Linguiça Fina de Pernil Apimentada Swift (pct 500 g)", baseQty: 2, unit: "pct", unitCost: 19.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s11", name: "Pão de Alho Baguete Swift (pct 400 g)", baseQty: 3, unit: "pct", unitCost: 13.9, group: "Churrasco do Almoço (Swift)" },
-          { id: "cc_s12", name: "Espetinho de Queijo Coalho Swift (pct 385 g)", baseQty: 3, unit: "pct", unitCost: 29.9, group: "Churrasco do Almoço (Swift)" }
-        ]
-      },
-      {
-        id: "ceia_bebidas_acai",
-        name: "🥤 Bebidas e Açaí",
-        desc: "Água, refrigerantes, suco Prat's, Açaí 10 L + 5x Leite Moça + 5x Ninho",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_b1", name: "Água, refrigerantes e suco Prat's", baseQty: 1, unit: "kit", unitCost: 303.0, group: "Bebidas e Sobremesa" },
-          { id: "cc_b2", name: "Açaí (10 L) + 5x Leite Moça + 5x Leite Ninho", baseQty: 1, unit: "kit", unitCost: 292.5, group: "Bebidas e Sobremesa" }
-        ]
-      },
-      {
-        id: "ceia_apoio",
-        name: "🧹 Apoio, Limpeza e Café",
-        desc: "Carvão, descartáveis, limpeza (2 dias) e café da manhã básico",
-        basePeople: 30,
-        active: true,
-        items: [
-          { id: "cc_p1", name: "Carvão, sacos p/ assar e descartáveis", baseQty: 1, unit: "kit", unitCost: 214.0, group: "Apoio e Limpeza" },
-          { id: "cc_p2", name: "Limpeza, higiene e utilidades (2 dias)", baseQty: 1, unit: "kit", unitCost: 138.2, group: "Apoio e Limpeza" },
-          { id: "cc_p3", name: "Café da manhã básico (café, filtro, açúcar)", baseQty: 1, unit: "kit", unitCost: 73.5, group: "Apoio e Limpeza" }
-        ]
-      }
+          {
+                "id": "ceia_acougue_frios",
+                "name": "🍗 Mercado — Açougue e Frios (Ceia)",
+                "desc": "Chesters, Costela Bovina, Carne Moída, Bacon, Muçarela e Presunto",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_m1",
+                            "name": "2 Chesters",
+                            "qtyLabel": "~7 kg total",
+                            "note": "Perdigão (~R$ 37,50/kg)",
+                            "basePrice": 262.5,
+                            "group": "Mercado — Açougue e Frios (Ceia)"
+                      },
+                      {
+                            "id": "cc_m2",
+                            "name": "1 Costela Bovina (janela ou ripa)",
+                            "qtyLabel": "~5 kg",
+                            "note": "Friboi / Reserva (~R$ 31,50/kg)",
+                            "basePrice": 157.5,
+                            "group": "Mercado — Açougue e Frios (Ceia)"
+                      },
+                      {
+                            "id": "cc_m3",
+                            "name": "Carne Moída (Kafta + Lasanha)",
+                            "qtyLabel": "4 kg (2 kg + 2 kg)",
+                            "note": "Acém ou Patinho (~R$ 43,50/kg)",
+                            "basePrice": 174.0,
+                            "group": "Mercado — Açougue e Frios (Ceia)"
+                      },
+                      {
+                            "id": "cc_m4",
+                            "name": "Bacon (Arroz + Kafta)",
+                            "qtyLabel": "800 g (500 g + 300 g)",
+                            "note": "Sadia / Perdigão",
+                            "basePrice": 26.0,
+                            "group": "Mercado — Açougue e Frios (Ceia)"
+                      },
+                      {
+                            "id": "cc_m5",
+                            "name": "Queijo Muçarela (Lasanha + Kafta)",
+                            "qtyLabel": "1,8 kg (1,5 kg + 300 g)",
+                            "note": "Président / Piracanjuba / Aurora",
+                            "basePrice": 86.5,
+                            "group": "Mercado — Açougue e Frios (Ceia)"
+                      },
+                      {
+                            "id": "cc_m6",
+                            "name": "Presunto Cozido (Lasanha)",
+                            "qtyLabel": "1 kg",
+                            "note": "Sadia / Seara / Perdigão",
+                            "basePrice": 30.0,
+                            "group": "Mercado — Açougue e Frios (Ceia)"
+                      }
+                ]
+          },
+          {
+                "id": "ceia_padaria_cafe",
+                "name": "🥖 Mercado — Padaria e Café da Manhã",
+                "desc": "Pães, frios extras, requeijão, manteiga, leite, café, filtros e açúcar",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_m7",
+                            "name": "Pão francês",
+                            "qtyLabel": "50 a 60 un.",
+                            "note": "Para churrasco + 2 cafés da manhã (29 pessoas)",
+                            "basePrice": 55.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m8",
+                            "name": "Pão de forma",
+                            "qtyLabel": "3 pacotes",
+                            "note": "Wickbold / Pullman / Seven Boys",
+                            "basePrice": 27.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m9",
+                            "name": "Queijo Muçarela ou Prato (fatiado)",
+                            "qtyLabel": "1 kg",
+                            "note": "Frios extras para café da manhã",
+                            "basePrice": 48.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m10",
+                            "name": "Presunto Cozido (fatiado)",
+                            "qtyLabel": "1 kg",
+                            "note": "Frios extras para café da manhã",
+                            "basePrice": 30.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m11",
+                            "name": "Requeijão cremoso",
+                            "qtyLabel": "3 potes (200 g)",
+                            "note": "Vigor / Poços de Caldas / Danone",
+                            "basePrice": 27.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m12",
+                            "name": "Manteiga (café da manhã)",
+                            "qtyLabel": "2 potes (200 g)",
+                            "note": "Aviação / Itambé / Président",
+                            "basePrice": 27.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m13",
+                            "name": "Leite integral/desnatado (café da manhã)",
+                            "qtyLabel": "6 litros",
+                            "note": "Piracanjuba / Italac / Parmalat",
+                            "basePrice": 33.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m14",
+                            "name": "Achocolatado em pó",
+                            "qtyLabel": "1 lata/pct (400 g)",
+                            "note": "Nescau / Toddy",
+                            "basePrice": 11.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m15",
+                            "name": "Café em pó",
+                            "qtyLabel": "2 pcts (500 g cada)",
+                            "note": "Pilão / Melitta / 3 Corações",
+                            "basePrice": 56.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m16",
+                            "name": "Filtro de café nº 103",
+                            "qtyLabel": "1 caixa (30 un.)",
+                            "note": "Melitta / 3 Corações",
+                            "basePrice": 5.5,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m17",
+                            "name": "Açúcar refinado",
+                            "qtyLabel": "2 pcts (1 kg cada)",
+                            "note": "União / Caravelas (1 kg café + 1 kg caipirinhas)",
+                            "basePrice": 11.0,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      },
+                      {
+                            "id": "cc_m18",
+                            "name": "Adoçante líquido",
+                            "qtyLabel": "1 frasco (100 ml)",
+                            "note": "Zero-Cal / Adocyl",
+                            "basePrice": 6.5,
+                            "group": "Mercado — Padaria e Café da Manhã"
+                      }
+                ]
+          },
+          {
+                "id": "ceia_hortifruti",
+                "name": "🥬 Mercado — Hortifruti",
+                "desc": "Batata, tomate, cebola, limão, cenoura, pimentões, alho e temperos frescos",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_m19",
+                            "name": "Batata Inglesa / Monalisa",
+                            "qtyLabel": "4 kg",
+                            "note": "Salada de maionese (~R$ 10/kg)",
+                            "basePrice": 40.0,
+                            "group": "Mercado — Hortifruti"
+                      },
+                      {
+                            "id": "cc_m20",
+                            "name": "Tomate (Italiano / Carmem)",
+                            "qtyLabel": "2 kg",
+                            "note": "Vinagrete (~R$ 12/kg)",
+                            "basePrice": 24.0,
+                            "group": "Mercado — Hortifruti"
+                      },
+                      {
+                            "id": "cc_m21",
+                            "name": "Cebola",
+                            "qtyLabel": "1,5 kg",
+                            "note": "Vinagrete e temperos (~R$ 8/kg)",
+                            "basePrice": 12.0,
+                            "group": "Mercado — Hortifruti"
+                      },
+                      {
+                            "id": "cc_m22",
+                            "name": "Limão Taiti",
+                            "qtyLabel": "4 kg",
+                            "note": "Temperar carnes/saladas + bastante caipirinha",
+                            "basePrice": 32.0,
+                            "group": "Mercado — Hortifruti"
+                      },
+                      {
+                            "id": "cc_m23",
+                            "name": "Cenoura",
+                            "qtyLabel": "1,5 kg",
+                            "note": "Salada de maionese (1 kg) + arroz (500 g)",
+                            "basePrice": 10.5,
+                            "group": "Mercado — Hortifruti"
+                      },
+                      {
+                            "id": "cc_m24",
+                            "name": "Pimentões (verde/vermelho/amarelo)",
+                            "qtyLabel": "500 g (3 un.)",
+                            "note": "Vinagrete",
+                            "basePrice": 8.0,
+                            "group": "Mercado — Hortifruti"
+                      },
+                      {
+                            "id": "cc_m25",
+                            "name": "Alho in natura",
+                            "qtyLabel": "300 g (~5 cabeças)",
+                            "note": "Molhos de alho, arroz, carnes e temperos",
+                            "basePrice": 12.0,
+                            "group": "Mercado — Hortifruti"
+                      },
+                      {
+                            "id": "cc_m26",
+                            "name": "Cheiro-verde (salsinha e cebolinha)",
+                            "qtyLabel": "3 maços",
+                            "note": "Vinagrete, maionese, arroz e molho de alho",
+                            "basePrice": 9.0,
+                            "group": "Mercado — Hortifruti"
+                      },
+                      {
+                            "id": "cc_m27",
+                            "name": "Hortelã fresca",
+                            "qtyLabel": "1 maço",
+                            "note": "Tempero da manta de kafta",
+                            "basePrice": 4.0,
+                            "group": "Mercado — Hortifruti"
+                      }
+                ]
+          },
+          {
+                "id": "ceia_mercearia",
+                "name": "🛒 Mercado — Mercearia e Laticínios",
+                "desc": "Lasanha, molhos, arroz, farofa, maionese, conservas, castanhas e azeite",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_m28",
+                            "name": "Massa para Lasanha",
+                            "qtyLabel": "2 pcts (500 g cada)",
+                            "note": "Renata / Adria",
+                            "basePrice": 17.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m29",
+                            "name": "Molho de Tomate",
+                            "qtyLabel": "6 sachês (300 g)",
+                            "note": "Pomarola / Heinz / Quero",
+                            "basePrice": 22.8,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m30",
+                            "name": "Manteiga (molho branco e chester)",
+                            "qtyLabel": "1 pote (200 g)",
+                            "note": "Aviação / Itambé",
+                            "basePrice": 13.5,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m31",
+                            "name": "Leite integral (molho branco)",
+                            "qtyLabel": "2 litros",
+                            "note": "Piracanjuba / Italac",
+                            "basePrice": 11.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m32",
+                            "name": "Farinha de trigo (molho branco)",
+                            "qtyLabel": "1 pct (1 kg)",
+                            "note": "Dona Benta / Renata",
+                            "basePrice": 5.5,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m33",
+                            "name": "Arroz Branco Tipo 1",
+                            "qtyLabel": "1 pct (5 kg)",
+                            "note": "Tio João / Camil (usa ~2,5 kg)",
+                            "basePrice": 26.5,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m34",
+                            "name": "Farofa pronta temperada",
+                            "qtyLabel": "3 pcts (500 g cada)",
+                            "note": "Yoki / Hikari (churrasco + ceia)",
+                            "basePrice": 27.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m35",
+                            "name": "Maionese Tradicional",
+                            "qtyLabel": "3 potes (500 g cada)",
+                            "note": "Hellmann's (2 salada + 1 molho de alho)",
+                            "basePrice": 31.2,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m36",
+                            "name": "Creme de leite (molhos de alho)",
+                            "qtyLabel": "2 caixas (200 g)",
+                            "note": "Nestlé / Piracanjuba / Itambé",
+                            "basePrice": 9.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m37",
+                            "name": "Milho verde em conserva",
+                            "qtyLabel": "3 latas",
+                            "note": "Quero / Bonduelle (arroz + maionese)",
+                            "basePrice": 12.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m38",
+                            "name": "Ervilha em conserva",
+                            "qtyLabel": "2 latas",
+                            "note": "Quero / Fugini (arroz de ceia)",
+                            "basePrice": 8.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m39",
+                            "name": "Azeitona verde fatiada",
+                            "qtyLabel": "1 sachê/vidro (200 g)",
+                            "note": "Vale Fértil / Rivoli (maionese)",
+                            "basePrice": 9.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m40",
+                            "name": "Ovos brancos/vermelhos",
+                            "qtyLabel": "1 dúzia",
+                            "note": "Salada de maionese",
+                            "basePrice": 12.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m41",
+                            "name": "Castanhas, nozes ou amêndoas",
+                            "qtyLabel": "200 g",
+                            "note": "Arroz de ceia (sem uva passa)",
+                            "basePrice": 32.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m42",
+                            "name": "Sal grosso",
+                            "qtyLabel": "1 pct (1 kg)",
+                            "note": "Cisne / Lebre (costela e churrasco)",
+                            "basePrice": 5.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m43",
+                            "name": "Vinagre de álcool ou maçã",
+                            "qtyLabel": "1 frasco (750 ml)",
+                            "note": "Castelo (vinagrete)",
+                            "basePrice": 5.5,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m44",
+                            "name": "Azeite de oliva ou óleo",
+                            "qtyLabel": "1 frasco (500 ml)",
+                            "note": "Gallo / Andorinha (vinagrete e molho de alho)",
+                            "basePrice": 38.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      },
+                      {
+                            "id": "cc_m45",
+                            "name": "Creme de cebola + pimenta síria",
+                            "qtyLabel": "1 pct + 1 sachê",
+                            "note": "Maggi / Kitano (tempero da kafta)",
+                            "basePrice": 12.0,
+                            "group": "Mercado — Mercearia e Laticínios"
+                      }
+                ]
+          },
+          {
+                "id": "ceia_bebidas_gelo",
+                "name": "🥤 Mercado — Bebidas e Gelo",
+                "desc": "Água com e sem gás, refrigerantes, suco integral Prat's e gelo (40 kg)",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_m46",
+                            "name": "Água mineral sem gás",
+                            "qtyLabel": "4 fardos (6 x 1,5 L)",
+                            "note": "Crystal / Minalba / Bonafont (36 L)",
+                            "basePrice": 64.0,
+                            "group": "Mercado — Bebidas e Gelo"
+                      },
+                      {
+                            "id": "cc_m47",
+                            "name": "Água mineral com gás",
+                            "qtyLabel": "1 fardo (12 x 500 ml)",
+                            "note": "Crystal / Minalba",
+                            "basePrice": 22.0,
+                            "group": "Mercado — Bebidas e Gelo"
+                      },
+                      {
+                            "id": "cc_m48",
+                            "name": "Coca-Cola 2 L",
+                            "qtyLabel": "8 garrafas",
+                            "note": "Sugestão: 6 tradicional + 2 sem açúcar",
+                            "basePrice": 88.0,
+                            "group": "Mercado — Bebidas e Gelo"
+                      },
+                      {
+                            "id": "cc_m49",
+                            "name": "Guaraná Antarctica 2 L",
+                            "qtyLabel": "6 garrafas",
+                            "note": "Sugestão: 4 tradicional + 2 zero",
+                            "basePrice": 57.0,
+                            "group": "Mercado — Bebidas e Gelo"
+                      },
+                      {
+                            "id": "cc_m50",
+                            "name": "Suco de Laranja Integral Prat's",
+                            "qtyLabel": "6 garrafas (900 ml)",
+                            "note": "Prat's",
+                            "basePrice": 72.0,
+                            "group": "Mercado — Bebidas e Gelo"
+                      },
+                      {
+                            "id": "cc_m51",
+                            "name": "Gelo filtrado (para bebidas/caipirinha)",
+                            "qtyLabel": "4 sacos (5 kg cada)",
+                            "note": "20 kg total — consumo nos copos",
+                            "basePrice": 60.0,
+                            "group": "Mercado — Bebidas e Gelo"
+                      },
+                      {
+                            "id": "cc_m52",
+                            "name": "Gelo em cubo/escama (para coolers)",
+                            "qtyLabel": "4 sacos (5 kg cada)",
+                            "note": "20 kg total — manter bebidas geladas na praia",
+                            "basePrice": 48.0,
+                            "group": "Mercado — Bebidas e Gelo"
+                      }
+                ]
+          },
+          {
+                "id": "ceia_sobremesa_acai",
+                "name": "🍨 Mercado — Sobremesa (Açaí)",
+                "desc": "Açaí 10 L, 5x Leite Condensado Moça e 5x Leite em Pó Ninho",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_m53",
+                            "name": "Açaí (caixa)",
+                            "qtyLabel": "1 caixa (10 L)",
+                            "note": "Frooty / Polpa Norte / Atacarejo",
+                            "basePrice": 155.0,
+                            "group": "Mercado — Sobremesa (Açaí)"
+                      },
+                      {
+                            "id": "cc_m54",
+                            "name": "Leite Condensado Leite Moça",
+                            "qtyLabel": "5 caixas (395 g)",
+                            "note": "Nestlé",
+                            "basePrice": 42.5,
+                            "group": "Mercado — Sobremesa (Açaí)"
+                      },
+                      {
+                            "id": "cc_m55",
+                            "name": "Leite em Pó Leite Ninho",
+                            "qtyLabel": "5 latas (380 g)",
+                            "note": "Nestlé",
+                            "basePrice": 95.0,
+                            "group": "Mercado — Sobremesa (Açaí)"
+                      }
+                ]
+          },
+          {
+                "id": "ceia_churrasco_desc",
+                "name": "🔥 Mercado — Churrasco e Descartáveis",
+                "desc": "Carvão vegetal, sacos para assar, copos, pratos, cumbucas e talheres",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_m56",
+                            "name": "Carvão vegetal",
+                            "qtyLabel": "3 sacos (5 kg cada)",
+                            "note": "15 kg total — São José / Ipê",
+                            "basePrice": 84.0,
+                            "group": "Mercado — Churrasco e Descartáveis"
+                      },
+                      {
+                            "id": "cc_m57",
+                            "name": "Sacos para assar carne",
+                            "qtyLabel": "2 caixas",
+                            "note": "Assa Fácil / Wyda (costela e chester)",
+                            "basePrice": 18.0,
+                            "group": "Mercado — Churrasco e Descartáveis"
+                      },
+                      {
+                            "id": "cc_m58",
+                            "name": "Copos descartáveis (200 ml / 300 ml)",
+                            "qtyLabel": "3 pacotes (100 un. cada)",
+                            "note": "Copobras / Totalplast (300 un. para 2 dias)",
+                            "basePrice": 27.0,
+                            "group": "Mercado — Churrasco e Descartáveis"
+                      },
+                      {
+                            "id": "cc_m59",
+                            "name": "Pratos descartáveis rasos reforçados",
+                            "qtyLabel": "70 un. (7 pcts)",
+                            "note": "Copobras / Prafesta",
+                            "basePrice": 42.0,
+                            "group": "Mercado — Churrasco e Descartáveis"
+                      },
+                      {
+                            "id": "cc_m60",
+                            "name": "Pratos/cumbucas de sobremesa (p/ açaí)",
+                            "qtyLabel": "50 un. (5 pcts)",
+                            "note": "Copobras / Prafesta",
+                            "basePrice": 25.0,
+                            "group": "Mercado — Churrasco e Descartáveis"
+                      },
+                      {
+                            "id": "cc_m61",
+                            "name": "Talheres descartáveis reforçados",
+                            "qtyLabel": "100 garfos, 100 facas, 50 colheres",
+                            "note": "Copobras / Prafesta",
+                            "basePrice": 45.0,
+                            "group": "Mercado — Churrasco e Descartáveis"
+                      },
+                      {
+                            "id": "cc_m62",
+                            "name": "Palitos de dente",
+                            "qtyLabel": "1 caixinha",
+                            "note": "Gina / Fiat Lux",
+                            "basePrice": 3.5,
+                            "group": "Mercado — Churrasco e Descartáveis"
+                      }
+                ]
+          },
+          {
+                "id": "ceia_limpeza",
+                "name": "🧹 Mercado — Limpeza e Utilidades",
+                "desc": "Sacos de lixo, detergente, esponjas, papel higiênico, guardanapos e alumínio",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_m63",
+                            "name": "Saco de lixo 100 L reforçado",
+                            "qtyLabel": "2 rolos (10–20 un. cada)",
+                            "note": "Dover Roll / Embalixo (churrasco e cozinha)",
+                            "basePrice": 30.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m64",
+                            "name": "Saco de lixo 30 L ou 50 L",
+                            "qtyLabel": "1 rolo (30 un.)",
+                            "note": "Dover Roll / Embalixo (pias e banheiros)",
+                            "basePrice": 10.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m65",
+                            "name": "Detergente líquido (500 ml)",
+                            "qtyLabel": "2 unidades",
+                            "note": "Ypê / Limpol",
+                            "basePrice": 5.2,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m66",
+                            "name": "Bucha / esponja multiuso",
+                            "qtyLabel": "1 pct (3–4 un.)",
+                            "note": "Scotch-Brite / Assolan",
+                            "basePrice": 6.5,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m67",
+                            "name": "Lã de aço (assadeiras/grelha)",
+                            "qtyLabel": "1 pct (8 un.)",
+                            "note": "Bombril / Assolan",
+                            "basePrice": 3.5,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m68",
+                            "name": "Desinfetante (1 L)",
+                            "qtyLabel": "1 unidade",
+                            "note": "Pinho Sol / Ypê / Kalipto",
+                            "basePrice": 8.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m69",
+                            "name": "Limpador multiuso (500 ml)",
+                            "qtyLabel": "1 unidade",
+                            "note": "Veja",
+                            "basePrice": 7.5,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m70",
+                            "name": "Pano multiuso descartável",
+                            "qtyLabel": "1 pct (5 un.)",
+                            "note": "Perfex / Scott Duramax",
+                            "basePrice": 9.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m71",
+                            "name": "Papel higiênico folha dupla",
+                            "qtyLabel": "1 pct (12 rolos)",
+                            "note": "Neve / Personal / Dualette",
+                            "basePrice": 22.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m72",
+                            "name": "Sabonete líquido para mãos",
+                            "qtyLabel": "2 frascos (250 ml)",
+                            "note": "Protex / Lux",
+                            "basePrice": 16.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m73",
+                            "name": "Papel toalha",
+                            "qtyLabel": "2 pcts (4 rolos total)",
+                            "note": "Snob / Kitchen / Scott",
+                            "basePrice": 15.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m74",
+                            "name": "Guardanapo de papel",
+                            "qtyLabel": "5 pcts (50 un. cada)",
+                            "note": "Snob / Mili / Kitchen",
+                            "basePrice": 20.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m75",
+                            "name": "Filme PVC (plástico filme)",
+                            "qtyLabel": "1 rolo",
+                            "note": "Wyda / Alpfilm (cobrir travessas)",
+                            "basePrice": 8.5,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      },
+                      {
+                            "id": "cc_m76",
+                            "name": "Papel alumínio largo (45 cm)",
+                            "qtyLabel": "1 rolo",
+                            "note": "Wyda / Boreda (costela, chester e manter quente)",
+                            "basePrice": 16.0,
+                            "group": "Mercado — Limpeza e Utilidades"
+                      }
+                ]
+          },
+          {
+                "id": "ceia_churras_swift",
+                "name": "🥩 Açougue Swift — Churrasco do Almoço",
+                "desc": "Bovinos Nobres, Suínos, Aves, Linguiças, Pão de Alho e Queijo Coalho",
+                "basePeople": 30,
+                "active": true,
+                "items": [
+                      {
+                            "id": "cc_s1",
+                            "name": "Picanha Swift Legado 1855",
+                            "qtyLabel": "~2,5 kg (2 peças)",
+                            "note": "R$ 89,90/kg (desc. 2+ un.)",
+                            "basePrice": 224.75,
+                            "group": "Açougue Swift — Bovinos Nobres"
+                      },
+                      {
+                            "id": "cc_s2",
+                            "name": "Bife Ancho (Entrecôte) Swift Legado 1855",
+                            "qtyLabel": "~2,5 kg (2 peças)",
+                            "note": "R$ 59,90/kg (desc. 2+ un.)",
+                            "basePrice": 149.75,
+                            "group": "Açougue Swift — Bovinos Nobres"
+                      },
+                      {
+                            "id": "cc_s3",
+                            "name": "Bombom de Alcatra Swift Legado 1855",
+                            "qtyLabel": "~1,5 kg (1 peça)",
+                            "note": "R$ 73,90/kg",
+                            "basePrice": 110.85,
+                            "group": "Açougue Swift — Bovinos Nobres"
+                      },
+                      {
+                            "id": "cc_s4",
+                            "name": "Picanha Suína Temperada Swift",
+                            "qtyLabel": "~2 kg (2 peças)",
+                            "note": "R$ 28,90/kg (desc. 2+ un.)",
+                            "basePrice": 57.8,
+                            "group": "Açougue Swift — Suínos"
+                      },
+                      {
+                            "id": "cc_s5",
+                            "name": "Panceta Suína Temperada Swift",
+                            "qtyLabel": "~1,5 kg",
+                            "note": "R$ 31,90/kg",
+                            "basePrice": 47.85,
+                            "group": "Açougue Swift — Suínos"
+                      },
+                      {
+                            "id": "cc_s6",
+                            "name": "Meio da Asa (Tulipa) Temperada Swift",
+                            "qtyLabel": "2 pcts (1 kg cada)",
+                            "note": "R$ 31,90/un (desc. 2+ un.)",
+                            "basePrice": 63.8,
+                            "group": "Açougue Swift — Aves"
+                      },
+                      {
+                            "id": "cc_s7",
+                            "name": "Filé de Coxa e Sobrecoxa s/ Pele Swift",
+                            "qtyLabel": "2 pcts (1 kg cada)",
+                            "note": "R$ 21,90/kg",
+                            "basePrice": 43.8,
+                            "group": "Açougue Swift — Aves"
+                      },
+                      {
+                            "id": "cc_s8",
+                            "name": "Linguiça Toscana Swift",
+                            "qtyLabel": "2 pcts (700 g cada)",
+                            "note": "R$ 16,90/un (desc. 2+ un.)",
+                            "basePrice": 33.8,
+                            "group": "Açougue Swift — Linguiças"
+                      },
+                      {
+                            "id": "cc_s9",
+                            "name": "Linguiça Suína tipo Cuiabana Swift",
+                            "qtyLabel": "2 pcts (900 g cada)",
+                            "note": "R$ 32,90/un",
+                            "basePrice": 65.8,
+                            "group": "Açougue Swift — Linguiças"
+                      },
+                      {
+                            "id": "cc_s10",
+                            "name": "Linguiça Fina de Pernil Apimentada Swift",
+                            "qtyLabel": "2 pcts (500 g cada)",
+                            "note": "R$ 19,90/un",
+                            "basePrice": 39.8,
+                            "group": "Açougue Swift — Linguiças"
+                      },
+                      {
+                            "id": "cc_s11",
+                            "name": "Pão de Alho Baguete Tradicional Swift",
+                            "qtyLabel": "3 pcts (400 g / 15 un.)",
+                            "note": "R$ 13,90/un (desc. 2+ un.)",
+                            "basePrice": 41.7,
+                            "group": "Açougue Swift — Na Brasa"
+                      },
+                      {
+                            "id": "cc_s12",
+                            "name": "Espetinho de Queijo Coalho Swift",
+                            "qtyLabel": "3 pcts (385 g)",
+                            "note": "R$ 29,90/un",
+                            "basePrice": 89.7,
+                            "group": "Açougue Swift — Na Brasa"
+                      }
+                ]
+          }
     ]
   }
 };
@@ -242,6 +940,10 @@ const eventStates = {};
 const eventSubTabs = {
   churras_pais: "participantes",
   ceia_castelo: "participantes"
+};
+const eventParticipantFilters = {
+  churras_pais: { search: "", status: "all", tierId: "all" },
+  ceia_castelo: { search: "", status: "all", tierId: "all" }
 };
 const unsubscribers = {};
 
@@ -363,19 +1065,31 @@ function computeShoppingItems(eventKey, state) {
 
     const factor = headcount / recipe.basePeople;
     recipe.items.forEach((it) => {
-      const scaledQty =
-        it.unit === "kg" || it.unit === "L"
-          ? Math.round(it.baseQty * factor * 10) / 10
-          : Math.max(1, Math.ceil(it.baseQty * factor));
-      const defaultEstCost = Math.round(scaledQty * it.unitCost * 100) / 100;
+      let qtyText = "";
+      let defaultEstCost = 0;
+
+      if (it.qtyLabel !== undefined && it.basePrice !== undefined) {
+        const isBase = Math.abs(factor - 1) < 0.001;
+        qtyText = isBase ? it.qtyLabel : `${it.qtyLabel} (×${factor.toFixed(2)})`;
+        defaultEstCost = Math.round(Number(it.basePrice || 0) * factor * 100) / 100;
+      } else {
+        const scaledQty =
+          it.unit === "kg" || it.unit === "L"
+            ? Math.round(it.baseQty * factor * 10) / 10
+            : Math.max(1, Math.ceil(it.baseQty * factor));
+        qtyText = formatQty(scaledQty, it.unit);
+        defaultEstCost = Math.round(scaledQty * it.unitCost * 100) / 100;
+      }
+
       const override = state.shopping.priceOverrides?.[it.id];
       const finalCost = override !== undefined && override !== "" ? Number(override) : defaultEstCost;
 
       items.push({
         id: it.id,
         name: it.name,
+        note: it.note || "",
         group: it.group,
-        qtyText: formatQty(scaledQty, it.unit),
+        qtyText,
         cost: finalCost,
         isCustom: false,
         checked: !!state.shopping.checkedItems?.[it.id]
@@ -401,6 +1115,61 @@ function computeShoppingItems(eventKey, state) {
 // ==========================================================================
 // RENDERIZAÇÃO PRINCIPAL DO EVENTO
 // ==========================================================================
+function filterParticipantsList(participants, filterObj) {
+  const f = filterObj || { search: "", status: "all", tierId: "all" };
+  const q = String(f.search || "").trim().toLowerCase();
+  return participants.filter((p) => {
+    if (q && !String(p.name || "").toLowerCase().includes(q)) return false;
+    if (f.tierId && f.tierId !== "all" && p.tierId !== f.tierId) return false;
+    if (f.status === "paid" && !p.isPaid) return false;
+    if (f.status === "pending" && p.isPaid) return false;
+    return true;
+  });
+}
+
+function renderParticipantsRowsHTML(state, filteredParticipants, totalCount) {
+  if (totalCount === 0) {
+    return `<tr><td colspan="6" class="empty-msg">Nenhum participante cadastrado ainda.</td></tr>`;
+  }
+  if (filteredParticipants.length === 0) {
+    return `<tr><td colspan="6" class="empty-msg">Nenhum participante encontrado com os filtros aplicados.</td></tr>`;
+  }
+  return filteredParticipants
+    .map(
+      (p) => `
+      <tr class="${p.isPaid ? "row-paid" : ""}">
+        <td><strong>${escapeHtml(p.name)}</strong></td>
+        <td>
+          <select class="inline-select js-p-tier" data-pid="${escapeHtml(p.id)}">
+            ${state.tiers
+              .map(
+                (t) =>
+                  `<option value="${escapeHtml(t.id)}" ${p.tierId === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`
+              )
+              .join("")}
+          </select>
+        </td>
+        <td class="num">
+          <input type="number" class="inline-input-num js-p-due" data-pid="${escapeHtml(p.id)}" step="0.01" min="0" inputmode="decimal" value="${Number(p.due || 0)}" />
+        </td>
+        <td class="num">
+          <input type="number" class="inline-input-num js-p-paid" data-pid="${escapeHtml(p.id)}" step="0.01" min="0" inputmode="decimal" value="${Number(p.paid || 0)}" />
+        </td>
+        <td class="actions-col">
+          <input type="checkbox" class="check-paid js-p-check" data-pid="${escapeHtml(p.id)}" ${p.isPaid ? "checked" : ""} />
+        </td>
+        <td class="actions-col">
+          <button type="button" class="btn-delete-row js-p-del" data-pid="${escapeHtml(p.id)}" title="Remover">✕</button>
+        </td>
+      </tr>`
+    )
+    .join("");
+}
+
+function bindParticipantRowHandlers(root, state, basePath) {
+  bindParticipantRowHandlers(root, state, basePath);
+}
+
 function renderEvent(eventKey) {
   const root = document.getElementById(`event-root-${eventKey}`);
   const state = eventStates[eventKey];
@@ -413,6 +1182,9 @@ function renderEvent(eventKey) {
 
   const totalShopCost = shop.items.reduce((s, i) => s + Number(i.cost || 0), 0);
   const checkedShopCount = shop.items.filter((i) => i.checked).length;
+  const pFilter = eventParticipantFilters[eventKey] || { search: "", status: "all", tierId: "all" };
+  const filteredParticipants = filterParticipantsList(fin.participants, pFilter);
+  const hasActivePFilter = Boolean(pFilter.search.trim() || pFilter.status !== "all" || pFilter.tierId !== "all");
 
   root.innerHTML = `
     <div class="panel-header">
@@ -495,8 +1267,39 @@ function renderEvent(eventKey) {
       <div class="app-card">
         <div class="card-head">
           <h3>📋 Lista de Participantes</h3>
-          <span class="badge-cat">Confirmados: ${fin.participants.length} | Pagos: ${fin.participants.filter((p) => p.isPaid).length}</span>
+          <span class="badge-cat js-p-count-badge">
+            ${hasActivePFilter ? `Exibindo ${filteredParticipants.length} de ${fin.participants.length}` : `Confirmados: ${fin.participants.length}`} | Pagos: ${fin.participants.filter((p) => p.isPaid).length}
+          </span>
         </div>
+
+        <div class="participants-filter-bar">
+          <input
+            type="search"
+            class="input-field input-sm js-p-filter-search"
+            placeholder="🔍 Buscar participante por nome..."
+            value="${escapeHtml(pFilter.search)}"
+          />
+          <select class="input-field input-sm js-p-filter-status" aria-label="Filtrar por status de pagamento">
+            <option value="all" ${pFilter.status === "all" ? "selected" : ""}>Todos os status</option>
+            <option value="paid" ${pFilter.status === "paid" ? "selected" : ""}>✅ Pagos / Quitados</option>
+            <option value="pending" ${pFilter.status === "pending" ? "selected" : ""}>⏳ Pendentes</option>
+          </select>
+          <select class="input-field input-sm js-p-filter-tier" aria-label="Filtrar por categoria">
+            <option value="all" ${pFilter.tierId === "all" ? "selected" : ""}>Todas as categorias</option>
+            ${state.tiers
+              .map(
+                (t) =>
+                  `<option value="${escapeHtml(t.id)}" ${pFilter.tierId === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`
+              )
+              .join("")}
+          </select>
+          ${
+            hasActivePFilter
+              ? `<button type="button" class="btn btn-secondary btn-sm js-p-filter-clear">✕ Limpar</button>`
+              : ""
+          }
+        </div>
+
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -509,41 +1312,8 @@ function renderEvent(eventKey) {
                 <th class="actions-col">Ação</th>
               </tr>
             </thead>
-            <tbody>
-              ${
-                fin.participants.length === 0
-                  ? `<tr><td colspan="6" class="empty-msg">Nenhum participante cadastrado ainda.</td></tr>`
-                  : fin.participants
-                      .map(
-                        (p) => `
-                    <tr class="${p.isPaid ? "row-paid" : ""}">
-                      <td><strong>${escapeHtml(p.name)}</strong></td>
-                      <td>
-                        <select class="inline-select js-p-tier" data-pid="${escapeHtml(p.id)}">
-                          ${state.tiers
-                            .map(
-                              (t) =>
-                                `<option value="${escapeHtml(t.id)}" ${p.tierId === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`
-                            )
-                            .join("")}
-                        </select>
-                      </td>
-                      <td class="num">
-                        <input type="number" class="inline-input-num js-p-due" data-pid="${escapeHtml(p.id)}" step="0.01" min="0" inputmode="decimal" value="${Number(p.due || 0)}" />
-                      </td>
-                      <td class="num">
-                        <input type="number" class="inline-input-num js-p-paid" data-pid="${escapeHtml(p.id)}" step="0.01" min="0" inputmode="decimal" value="${Number(p.paid || 0)}" />
-                      </td>
-                      <td class="actions-col">
-                        <input type="checkbox" class="check-paid js-p-check" data-pid="${escapeHtml(p.id)}" ${p.isPaid ? "checked" : ""} />
-                      </td>
-                      <td class="actions-col">
-                        <button type="button" class="btn-delete-row js-p-del" data-pid="${escapeHtml(p.id)}" title="Remover">✕</button>
-                      </td>
-                    </tr>`
-                      )
-                      .join("")
-              }
+            <tbody class="js-participants-tbody">
+              ${renderParticipantsRowsHTML(state, filteredParticipants, fin.participants.length)}
             </tbody>
           </table>
         </div>
@@ -759,6 +1529,42 @@ function renderShoppingGroupsHTML(items) {
 // ==========================================================================
 function bindEventHandlers(eventKey, root, state, shop) {
   const basePath = `eventos/${eventKey}`;
+
+  const applyParticipantsFilterInPlace = () => {
+    const finNow = computeFinancials(state);
+    const f = eventParticipantFilters[eventKey];
+    const filtered = filterParticipantsList(finNow.participants, f);
+    const hasFilter = Boolean(f.search.trim() || f.status !== "all" || f.tierId !== "all");
+    const tbody = root.querySelector(".js-participants-tbody");
+    if (tbody) {
+      tbody.innerHTML = renderParticipantsRowsHTML(state, filtered, finNow.participants.length);
+      bindParticipantRowHandlers(root, state, basePath);
+    }
+    const badge = root.querySelector(".js-p-count-badge");
+    if (badge) {
+      badge.textContent = `${hasFilter ? `Exibindo ${filtered.length} de ${finNow.participants.length}` : `Confirmados: ${finNow.participants.length}`} | Pagos: ${finNow.participants.filter((p) => p.isPaid).length}`;
+    }
+  };
+
+  root.querySelector(".js-p-filter-search")?.addEventListener("input", (e) => {
+    eventParticipantFilters[eventKey].search = e.target.value;
+    applyParticipantsFilterInPlace();
+  });
+
+  root.querySelector(".js-p-filter-status")?.addEventListener("change", (e) => {
+    eventParticipantFilters[eventKey].status = e.target.value;
+    renderEvent(eventKey);
+  });
+
+  root.querySelector(".js-p-filter-tier")?.addEventListener("change", (e) => {
+    eventParticipantFilters[eventKey].tierId = e.target.value;
+    renderEvent(eventKey);
+  });
+
+  root.querySelector(".js-p-filter-clear")?.addEventListener("click", () => {
+    eventParticipantFilters[eventKey] = { search: "", status: "all", tierId: "all" };
+    renderEvent(eventKey);
+  });
 
   root.querySelectorAll(".event-subtab").forEach((btn) => {
     btn.addEventListener("click", () => {
