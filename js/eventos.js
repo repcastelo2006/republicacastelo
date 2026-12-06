@@ -16,9 +16,6 @@ import {
   copyTextToClipboard
 } from "./firebase.js";
 
-// ==========================================================================
-// CATÁLOGOS DE RECEITAS E CONFIGURAÇÕES PADRÃO POR EVENTO
-// ==========================================================================
 const EVENT_DEFAULTS = {
   churras_pais: {
     title: "🥩 Churras dos Pais",
@@ -237,7 +234,6 @@ const EVENT_DEFAULTS = {
   }
 };
 
-// Estado em memória por evento
 const eventStates = {};
 const eventSubTabs = {
   churras_pais: "participantes",
@@ -282,12 +278,28 @@ async function safeWrite(fn, successMsg) {
   }
 }
 
+function normalizeTiersArray(rawTiers) {
+  if (!Array.isArray(rawTiers)) return [];
+  return rawTiers
+    .filter((t) => t && typeof t === "object")
+    .map((t, i) => ({
+      id: String(t.id || `tier_${i}`),
+      name: String(t.name || `Categoria ${i + 1}`),
+      price: Math.max(0, Number(t.price ?? 0)),
+      extraSim: Math.max(0, Math.floor(Number(t.extraSim ?? 0)))
+    }));
+}
+
 function normalizeEventData(eventKey, raw) {
   const def = EVENT_DEFAULTS[eventKey];
   const data = raw || {};
+  const hasExplicitTiers = Boolean(data.tiersConfigured) || Array.isArray(data.tiers);
+  const tiers = hasExplicitTiers ? normalizeTiersArray(data.tiers) : def.tiers.map((t) => ({ ...t }));
+
   return {
+    tiersConfigured: Boolean(data.tiersConfigured),
     participants: data.participants || {},
-    tiers: Array.isArray(data.tiers) && data.tiers.length > 0 ? data.tiers : def.tiers,
+    tiers,
     budgetCategories:
       Array.isArray(data.budgetCategories) && data.budgetCategories.length > 0
         ? data.budgetCategories
@@ -301,6 +313,25 @@ function normalizeEventData(eventKey, raw) {
       customItems: data.shopping?.customItems || {}
     }
   };
+}
+
+async function persistTiers(eventKey, nextTiers, successMsg) {
+  const cleanTiers = normalizeTiersArray(nextTiers);
+  if (!eventStates[eventKey]) {
+    eventStates[eventKey] = normalizeEventData(eventKey, {});
+  }
+  eventStates[eventKey].tiers = cleanTiers;
+  eventStates[eventKey].tiersConfigured = true;
+  renderEvent(eventKey);
+
+  await safeWrite(
+    () =>
+      update(ref(db, `eventos/${eventKey}`), {
+        tiers: cleanTiers,
+        tiersConfigured: true
+      }),
+    successMsg
+  );
 }
 
 function getParticipantsList(state) {
@@ -398,9 +429,19 @@ function computeShoppingItems(eventKey, state) {
   return { headcount, participantsCount, items };
 }
 
-// ==========================================================================
-// RENDERIZAÇÃO PRINCIPAL DO EVENTO
-// ==========================================================================
+function renderTierOptionsHTML(tiers, selectedTierId = "") {
+  if (!Array.isArray(tiers) || tiers.length === 0) {
+    return `<option value="" data-price="0">Sem categoria configurada</option>`;
+  }
+  const hasSelected = tiers.some((t) => t.id === selectedTierId);
+  return tiers
+    .map((t, idx) => {
+      const isSelected = hasSelected ? t.id === selectedTierId : idx === 0;
+      return `<option value="${escapeHtml(t.id)}" data-price="${Number(t.price || 0)}" ${isSelected ? "selected" : ""}>${escapeHtml(t.name)} (${formatBRL(t.price)})</option>`;
+    })
+    .join("");
+}
+
 function renderEvent(eventKey) {
   const root = document.getElementById(`event-root-${eventKey}`);
   const state = eventStates[eventKey];
@@ -413,6 +454,7 @@ function renderEvent(eventKey) {
 
   const totalShopCost = shop.items.reduce((s, i) => s + Number(i.cost || 0), 0);
   const checkedShopCount = shop.items.filter((i) => i.checked).length;
+  const defaultDue = state.tiers[0]?.price ?? 0;
 
   root.innerHTML = `
     <div class="panel-header">
@@ -423,7 +465,6 @@ function renderEvent(eventKey) {
       </div>
     </div>
 
-    <!-- KPIs Financeiros em Tempo Real -->
     <div class="kpi-grid-5">
       <div class="kpi-card">
         <span class="kpi-label">Total a Receber</span>
@@ -452,7 +493,6 @@ function renderEvent(eventKey) {
       </div>
     </div>
 
-    <!-- Sub-abas das 3 Seções -->
     <div class="event-subtabs">
       <button type="button" class="event-subtab ${activeSubTab === "participantes" ? "active" : ""}" data-subtab="participantes">
         👥 1. Participantes (${fin.participants.length})
@@ -465,7 +505,6 @@ function renderEvent(eventKey) {
       </button>
     </div>
 
-    <!-- ==================== SEÇÃO 1: PARTICIPANTES ==================== -->
     <div class="event-section ${activeSubTab === "participantes" ? "active" : ""}" data-section="participantes">
       <div class="app-card" style="margin-bottom:20px;">
         <div class="card-head">
@@ -479,14 +518,12 @@ function renderEvent(eventKey) {
           <div class="form-field">
             <label>Categoria de Valor</label>
             <select name="tierId" class="input-field js-tier-select">
-              ${state.tiers
-                .map((t) => `<option value="${escapeHtml(t.id)}" data-price="${t.price}">${escapeHtml(t.name)} (${formatBRL(t.price)})</option>`)
-                .join("")}
+              ${renderTierOptionsHTML(state.tiers)}
             </select>
           </div>
           <div class="form-field">
             <label>Valor Devido (R$)</label>
-            <input type="number" name="due" class="input-field js-due-input" step="0.01" min="0" inputmode="decimal" value="${state.tiers[0]?.price ?? 0}" required />
+            <input type="number" name="due" class="input-field js-due-input" step="0.01" min="0" inputmode="decimal" value="${defaultDue}" required />
           </div>
           <button type="submit" class="btn btn-gold btn-sm">Adicionar</button>
         </form>
@@ -514,19 +551,21 @@ function renderEvent(eventKey) {
                 fin.participants.length === 0
                   ? `<tr><td colspan="6" class="empty-msg">Nenhum participante cadastrado ainda.</td></tr>`
                   : fin.participants
-                      .map(
-                        (p) => `
+                      .map((p) => {
+                        const matchedTier = state.tiers.find((t) => t.id === p.tierId);
+                        const fallbackLabel = !matchedTier && p.tierId ? ` (${p.tierId})` : "";
+                        return `
                     <tr class="${p.isPaid ? "row-paid" : ""}">
                       <td><strong>${escapeHtml(p.name)}</strong></td>
                       <td>
                         <select class="inline-select js-p-tier" data-pid="${escapeHtml(p.id)}">
-                          ${state.tiers
-                            .map(
-                              (t) =>
-                                `<option value="${escapeHtml(t.id)}" ${p.tierId === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`
-                            )
-                            .join("")}
+                          ${
+                            matchedTier
+                              ? renderTierOptionsHTML(state.tiers, p.tierId)
+                              : `<option value="${escapeHtml(p.tierId || "")}" selected>${escapeHtml(p.tierName || p.tierId || "Categoria removida")}</option>${renderTierOptionsHTML(state.tiers)}`
+                          }
                         </select>
+                        ${fallbackLabel ? `<small style="color:var(--text-muted);">${escapeHtml(fallbackLabel)}</small>` : ""}
                       </td>
                       <td class="num">
                         <input type="number" class="inline-input-num js-p-due" data-pid="${escapeHtml(p.id)}" step="0.01" min="0" inputmode="decimal" value="${Number(p.due || 0)}" />
@@ -540,8 +579,8 @@ function renderEvent(eventKey) {
                       <td class="actions-col">
                         <button type="button" class="btn-delete-row js-p-del" data-pid="${escapeHtml(p.id)}" title="Remover">✕</button>
                       </td>
-                    </tr>`
-                      )
+                    </tr>`;
+                      })
                       .join("")
               }
             </tbody>
@@ -550,15 +589,15 @@ function renderEvent(eventKey) {
       </div>
     </div>
 
-    <!-- ==================== SEÇÃO 2: SIMULAÇÃO FINANCEIRA ==================== -->
     <div class="event-section ${activeSubTab === "simulacao" ? "active" : ""}" data-section="simulacao">
       <div class="event-two-col">
         <div class="app-card">
           <div class="card-head">
             <h3>🎟️ Categorias de Valor (Receitas)</h3>
+            <span class="badge-cat">${state.tiers.length} ${state.tiers.length === 1 ? "categoria" : "categorias"}</span>
           </div>
           <p class="empty-msg" style="text-align:left; padding:0 0 12px;">
-            Os <strong>Inscritos</strong> vêm da aba Participantes. Use <strong>+ Simular</strong> para projetar pessoas extras.
+            As categorias criadas ou editadas aqui são salvas automaticamente e ficam disponíveis na aba <strong>Participantes</strong>.
           </p>
 
           <div class="table-wrap" style="margin-bottom:14px;">
@@ -573,10 +612,13 @@ function renderEvent(eventKey) {
                 </tr>
               </thead>
               <tbody>
-                ${state.tiers
-                  .map((t, idx) => {
-                    const realCount = fin.realCountByTier[t.id] || 0;
-                    return `
+                ${
+                  state.tiers.length === 0
+                    ? `<tr><td colspan="5" class="empty-msg">Nenhuma categoria cadastrada. Adicione uma abaixo.</td></tr>`
+                    : state.tiers
+                        .map((t, idx) => {
+                          const realCount = fin.realCountByTier[t.id] || 0;
+                          return `
                       <tr>
                         <td><strong>${escapeHtml(t.name)}</strong></td>
                         <td class="num">
@@ -590,15 +632,16 @@ function renderEvent(eventKey) {
                           <button type="button" class="btn-delete-row js-tier-del" data-idx="${idx}" title="Excluir categoria">✕</button>
                         </td>
                       </tr>`;
-                  })
-                  .join("")}
+                        })
+                        .join("")
+                }
               </tbody>
             </table>
           </div>
 
           <form class="inline-form js-add-tier" style="margin-bottom:0;">
             <input type="text" name="tierName" class="input-field input-sm" placeholder="Nova categoria (ex: Sócio, Criança)..." required />
-            <input type="number" name="tierPrice" class="input-field input-sm" style="width:120px;" step="1" min="0" inputmode="decimal" placeholder="R$ 0" required />
+            <input type="number" name="tierPrice" class="input-field input-sm" style="width:120px;" step="0.01" min="0" inputmode="decimal" placeholder="R$ 0" required />
             <button type="submit" class="btn btn-primary btn-sm">+ Categoria</button>
           </form>
         </div>
@@ -645,7 +688,6 @@ function renderEvent(eventKey) {
       </div>
     </div>
 
-    <!-- ==================== SEÇÃO 3: LISTA DE COMPRAS DINÂMICA ==================== -->
     <div class="event-section ${activeSubTab === "compras" ? "active" : ""}" data-section="compras">
       <div class="headcount-bar">
         <div>
@@ -754,9 +796,6 @@ function renderShoppingGroupsHTML(items) {
     .join("");
 }
 
-// ==========================================================================
-// EVENT HANDLERS (CONECTADOS AO FIREBASE)
-// ==========================================================================
 function bindEventHandlers(eventKey, root, state, shop) {
   const basePath = `eventos/${eventKey}`;
 
@@ -781,9 +820,19 @@ function bindEventHandlers(eventKey, root, state, shop) {
     const tierId = String(fd.get("tierId") || "");
     const due = Math.max(0, Number(fd.get("due") || 0));
     if (!name) return;
+    const chosenTier = state.tiers.find((t) => t.id === tierId);
 
     await safeWrite(
-      () => set(push(ref(db, `${basePath}/participants`)), { name, tierId, due, paid: 0, isPaid: false, createdAt: Date.now() }),
+      () =>
+        set(push(ref(db, `${basePath}/participants`)), {
+          name,
+          tierId,
+          tierName: chosenTier ? chosenTier.name : tierId,
+          due,
+          paid: 0,
+          isPaid: false,
+          createdAt: Date.now()
+        }),
       `${name} adicionado!`
     );
   });
@@ -793,7 +842,10 @@ function bindEventHandlers(eventKey, root, state, shop) {
       const pid = e.target.dataset.pid;
       const newTierId = e.target.value;
       const tier = state.tiers.find((t) => t.id === newTierId);
-      const updates = { tierId: newTierId };
+      const updates = {
+        tierId: newTierId,
+        tierName: tier ? tier.name : newTierId
+      };
       if (tier) updates.due = Number(tier.price || 0);
       await safeWrite(() => update(ref(db, `${basePath}/participants/${pid}`), updates));
     });
@@ -853,7 +905,7 @@ function bindEventHandlers(eventKey, root, state, shop) {
       const updated = state.tiers.map((t, i) =>
         i === idx ? { ...t, price: Math.max(0, Number(e.target.value || 0)) } : t
       );
-      await safeWrite(() => set(ref(db, `${basePath}/tiers`), updated));
+      await persistTiers(eventKey, updated);
     });
   });
 
@@ -863,20 +915,18 @@ function bindEventHandlers(eventKey, root, state, shop) {
       const updated = state.tiers.map((t, i) =>
         i === idx ? { ...t, extraSim: Math.max(0, Math.floor(Number(e.target.value || 0))) } : t
       );
-      await safeWrite(() => set(ref(db, `${basePath}/tiers`), updated));
+      await persistTiers(eventKey, updated);
     });
   });
 
   root.querySelectorAll(".js-tier-del").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
-      if (state.tiers.length <= 1) {
-        showToast("É necessário manter ao menos uma categoria de valor.", true);
-        return;
-      }
       const idx = Number(e.target.dataset.idx);
-      if (!confirm("Excluir esta categoria de valor?")) return;
+      const targetTier = state.tiers[idx];
+      if (!targetTier) return;
+      if (!confirm(`Excluir a categoria "${targetTier.name}"?`)) return;
       const updated = state.tiers.filter((_, i) => i !== idx);
-      await safeWrite(() => set(ref(db, `${basePath}/tiers`), updated), "Categoria removida.");
+      await persistTiers(eventKey, updated, `Categoria "${targetTier.name}" removida.`);
     });
   });
 
@@ -887,7 +937,7 @@ function bindEventHandlers(eventKey, root, state, shop) {
     const price = Math.max(0, Number(fd.get("tierPrice") || 0));
     if (!name) return;
     const updated = [...state.tiers, { id: slugId("tier"), name, price, extraSim: 0 }];
-    await safeWrite(() => set(ref(db, `${basePath}/tiers`), updated), `Categoria "${name}" adicionada!`);
+    await persistTiers(eventKey, updated, `Categoria "${name}" adicionada!`);
   });
 
   root.querySelectorAll(".js-budget-amt").forEach((inp) => {
@@ -1019,16 +1069,29 @@ function bindEventHandlers(eventKey, root, state, shop) {
   });
 }
 
-// ==========================================================================
-// SINCRONIZAÇÃO COM FIREBASE / AUTENTICAÇÃO
-// ==========================================================================
 function subscribeEvent(eventKey) {
   if (unsubscribers[eventKey]) return;
   const eventRef = ref(db, `eventos/${eventKey}`);
   unsubscribers[eventKey] = onValue(
     eventRef,
-    (snapshot) => {
-      eventStates[eventKey] = normalizeEventData(eventKey, snapshot.val());
+    async (snapshot) => {
+      const rawVal = snapshot.val();
+      const normalized = normalizeEventData(eventKey, rawVal);
+      eventStates[eventKey] = normalized;
+
+      // Garante que o array inicial de categorias seja persistido no banco na primeira abertura
+      // para que exclusões, adições e edições não voltem ao padrão em recargas futuras
+      if (!rawVal || (!rawVal.tiersConfigured && !Array.isArray(rawVal.tiers))) {
+        try {
+          await update(eventRef, {
+            tiers: normalized.tiers,
+            tiersConfigured: true
+          });
+        } catch (err) {
+          console.warn("[Eventos] Não foi possível inicializar tiersConfigured:", err);
+        }
+      }
+
       renderEvent(eventKey);
     },
     (err) => {
