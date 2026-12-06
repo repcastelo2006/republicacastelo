@@ -1,5 +1,6 @@
 // ==========================================================================
 // REPÚBLICA CASTELO — EVENTOS (CHURRAS DOS PAIS & CEIA CASTELO)
+// Módulos: 1. Participantes | 2. Simulação | 3. Lista de Compras
 // ==========================================================================
 import {
   db,
@@ -22,8 +23,9 @@ const EVENTS_CONFIG = {
     tabName: "churras",
     eyebrow: "Evento Especial da Casa",
     title: "🥩 Churras dos Pais",
-    subtitle: "Organização de participantes, contribuições e lista de compras do churrasco.",
+    subtitle: "Gestão de participantes, simulação de público/rateio e lista de compras do churrasco.",
     defaultHeadcount: 20,
+    defaultContributionGoal: 50,
     recipes: [
       {
         id: "cortes_churrasco",
@@ -69,8 +71,9 @@ const EVENTS_CONFIG = {
     tabName: "ceia",
     eyebrow: "Confraternização de Fim de Ano",
     title: "🎄 Ceia Castelo",
-    subtitle: "Planejamento de participantes, contribuições, orçamento e lista de compras da ceia.",
+    subtitle: "Gestão de participantes, simulação de orçamento/rateio e lista de compras da ceia.",
     defaultHeadcount: 20,
+    defaultContributionGoal: 65,
     recipes: [
       {
         id: "carnes_ceia",
@@ -107,7 +110,8 @@ const EVENTS_CONFIG = {
 
 const stateByEvent = {};
 const selectedIdsByEvent = {};
-const activeSubtabByEvent = {};
+const activeModuleByEvent = {};
+const simDraftByEvent = {};
 const unsubByEvent = {};
 
 Object.values(EVENTS_CONFIG).forEach((cfg) => {
@@ -115,13 +119,19 @@ Object.values(EVENTS_CONFIG).forEach((cfg) => {
     participants: {},
     config: {
       headcount: cfg.defaultHeadcount,
+      contributionGoal: cfg.defaultContributionGoal,
       selectedRecipes: cfg.recipes.map((r) => r.id),
       customItems: [],
       checkedIds: {}
     }
   };
   selectedIdsByEvent[cfg.key] = new Set();
-  activeSubtabByEvent[cfg.key] = "participantes";
+  activeModuleByEvent[cfg.key] = "participantes";
+  simDraftByEvent[cfg.key] = {
+    headcount: cfg.defaultHeadcount,
+    contributionGoal: cfg.defaultContributionGoal,
+    selectedRecipes: cfg.recipes.map((r) => r.id)
+  };
   unsubByEvent[cfg.key] = null;
 });
 
@@ -161,13 +171,13 @@ function getParticipantsArray(evKey) {
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
-function buildShoppingItems(evKey) {
+function computeItemsForConfig(evKey, headcount, selectedRecipeIds) {
   const meta = EVENTS_CONFIG[evKey];
   const cfg = stateByEvent[evKey]?.config || {};
-  const headcount = Math.max(1, Number(cfg.headcount || meta.defaultHeadcount || 20));
+  const hc = Math.max(1, Number(headcount || meta.defaultHeadcount || 20));
   const selectedIds = new Set(
-    Array.isArray(cfg.selectedRecipes)
-      ? cfg.selectedRecipes
+    Array.isArray(selectedRecipeIds)
+      ? selectedRecipeIds
       : meta.recipes.map((r) => r.id)
   );
   const customItems = Array.isArray(cfg.customItems) ? cfg.customItems : [];
@@ -176,7 +186,7 @@ function buildShoppingItems(evKey) {
   const items = [];
   meta.recipes.forEach((rec) => {
     if (!selectedIds.has(rec.id)) return;
-    const factor = headcount / Math.max(1, rec.basePeople || 20);
+    const factor = hc / Math.max(1, rec.basePeople || 20);
     rec.items.forEach((it, idx) => {
       const id = `rec_${rec.id}_${idx}`;
       items.push({
@@ -210,13 +220,35 @@ function buildShoppingItems(evKey) {
   return items;
 }
 
+function buildShoppingItems(evKey) {
+  const meta = EVENTS_CONFIG[evKey];
+  const cfg = stateByEvent[evKey]?.config || {};
+  const headcount = Math.max(1, Number(cfg.headcount || meta.defaultHeadcount || 20));
+  const selectedRecipes = Array.isArray(cfg.selectedRecipes)
+    ? cfg.selectedRecipes
+    : meta.recipes.map((r) => r.id);
+  return computeItemsForConfig(evKey, headcount, selectedRecipes);
+}
+
+function syncSimDraftFromState(evKey) {
+  const meta = EVENTS_CONFIG[evKey];
+  const cfg = stateByEvent[evKey]?.config || {};
+  simDraftByEvent[evKey] = {
+    headcount: Math.max(1, Number(cfg.headcount || meta.defaultHeadcount || 20)),
+    contributionGoal: Math.max(0, Number(cfg.contributionGoal ?? meta.defaultContributionGoal ?? 50)),
+    selectedRecipes: Array.isArray(cfg.selectedRecipes)
+      ? [...cfg.selectedRecipes]
+      : meta.recipes.map((r) => r.id)
+  };
+}
+
 function renderEvent(evKey) {
   const meta = EVENTS_CONFIG[evKey];
   const root = document.getElementById(meta.rootId);
   if (!root) return;
 
   const evState = stateByEvent[evKey];
-  const activeSubtab = activeSubtabByEvent[evKey] || "participantes";
+  const activeModule = activeModuleByEvent[evKey] || "participantes";
   const allParticipants = getParticipantsArray(evKey);
 
   const prevFilterSelect = root.querySelector(".js-event-status-filter");
@@ -242,11 +274,21 @@ function renderEvent(evKey) {
   const costPerPerson = totalEstimated / headcount;
   const balance = totalCollected - totalEstimated;
   const confirmedCount = allParticipants.filter((p) => p.status === "Confirmado").length;
-  const selectedRecipesSet = new Set(
-    Array.isArray(evState.config?.selectedRecipes)
+  const activePayersCount = allParticipants.filter((p) => p.status !== "Desistente").length;
+
+  const simDraft = simDraftByEvent[evKey] || {
+    headcount,
+    contributionGoal: Number(evState.config?.contributionGoal ?? meta.defaultContributionGoal ?? 50),
+    selectedRecipes: Array.isArray(evState.config?.selectedRecipes)
       ? evState.config.selectedRecipes
       : meta.recipes.map((r) => r.id)
-  );
+  };
+  const simItems = computeItemsForConfig(evKey, simDraft.headcount, simDraft.selectedRecipes);
+  const simEstimated = simItems.reduce((s, i) => s + i.priceEst, 0);
+  const simPerPerson = simEstimated / Math.max(1, simDraft.headcount);
+  const simProjectedCollection = Math.max(1, simDraft.headcount) * Math.max(0, simDraft.contributionGoal);
+  const simBalance = simProjectedCollection - simEstimated;
+  const simRecipesSet = new Set(simDraft.selectedRecipes);
 
   const allVisibleSelected =
     participants.length > 0 && participants.every((p) => selectedSet.has(p.id));
@@ -299,15 +341,19 @@ function renderEvent(evKey) {
     </div>
 
     <div class="event-subtabs">
-      <button type="button" class="event-subtab ${activeSubtab === "participantes" ? "active" : ""}" data-subtab="participantes">
-        👥 Participantes e Pagamentos
+      <button type="button" class="event-subtab ${activeModule === "participantes" ? "active" : ""}" data-mod="participantes">
+        👥 1. Participantes
       </button>
-      <button type="button" class="event-subtab ${activeSubtab === "compras" ? "active" : ""}" data-subtab="compras">
-        🛒 Cardápio e Lista de Compras
+      <button type="button" class="event-subtab ${activeModule === "simulacao" ? "active" : ""}" data-mod="simulacao">
+        🧮 2. Simulação
+      </button>
+      <button type="button" class="event-subtab ${activeModule === "compras" ? "active" : ""}" data-mod="compras">
+        🛒 3. Lista de Compras
       </button>
     </div>
 
-    <div class="event-section ${activeSubtab === "participantes" ? "active" : ""}">
+    <!-- MÓDULO 1: PARTICIPANTES -->
+    <div class="event-section ${activeModule === "participantes" ? "active" : ""}">
       <div class="app-card" style="margin-bottom:20px;">
         <div class="card-head">
           <h3>➕ Adicionar Participante</h3>
@@ -328,7 +374,7 @@ function renderEvent(evKey) {
           </div>
           <div class="form-field">
             <label>Contribuição (R$)</label>
-            <input type="number" name="contribution" class="input-field" step="0.01" min="0" inputmode="decimal" value="0.00" />
+            <input type="number" name="contribution" class="input-field" step="0.01" min="0" inputmode="decimal" value="${Number(simDraft.contributionGoal || 0).toFixed(2)}" />
           </div>
           <button type="submit" class="btn btn-gold">+ Adicionar</button>
         </form>
@@ -406,7 +452,117 @@ function renderEvent(evKey) {
       </div>
     </div>
 
-    <div class="event-section ${activeSubtab === "compras" ? "active" : ""}">
+    <!-- MÓDULO 2: SIMULAÇÃO -->
+    <div class="event-section ${activeModule === "simulacao" ? "active" : ""}">
+      <div class="app-card" style="margin-bottom:20px;">
+        <div class="card-head">
+          <div>
+            <h3>🧮 Simulador de Público, Cardápio e Rateio</h3>
+            <p class="empty-msg" style="text-align:left;padding:4px 0 0;">
+              Simule diferentes cenários de público, blocos e valor por pessoa antes de aplicar oficialmente no evento.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm js-sim-reset">↺ Resetar simulação</button>
+            <button type="button" class="btn btn-gold btn-sm js-sim-apply">✓ Aplicar no evento</button>
+          </div>
+        </div>
+
+        <div class="form-row" style="margin-top:12px;">
+          <div class="form-field">
+            <label for="sim-hc-${evKey}">Público Simulado (pessoas)</label>
+            <input id="sim-hc-${evKey}" type="number" class="input-field js-sim-headcount" min="1" max="300" value="${simDraft.headcount}" />
+          </div>
+          <div class="form-field">
+            <label for="sim-goal-${evKey}">Contribuição Média Simulada por Pessoa (R$)</label>
+            <input id="sim-goal-${evKey}" type="number" class="input-field js-sim-goal" step="0.01" min="0" inputmode="decimal" value="${Number(simDraft.contributionGoal || 0).toFixed(2)}" />
+          </div>
+        </div>
+
+        <div class="recipes-grid" style="margin-top:16px;">
+          ${meta.recipes
+            .map((rec) => {
+              const active = simRecipesSet.has(rec.id);
+              const factor = simDraft.headcount / Math.max(1, rec.basePeople || 20);
+              const sum = rec.items.reduce((acc, it) => acc + it.priceEst * factor, 0);
+              return `
+              <label class="recipe-toggle-card ${active ? "active" : ""}">
+                <input type="checkbox" class="js-sim-recipe" value="${escapeHtml(rec.id)}" ${active ? "checked" : ""} />
+                <div class="recipe-toggle-info">
+                  <strong>${escapeHtml(rec.name)}</strong>
+                  <span>Simulação p/ ${simDraft.headcount} pessoas: <strong>${formatBRL(sum)}</strong></span>
+                </div>
+              </label>`;
+            })
+            .join("")}
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Custo Simulado</span>
+          <strong class="kpi-value">${formatBRL(simEstimated)}</strong>
+          <span class="kpi-sub">para ${simDraft.headcount} pessoas</span>
+        </div>
+        <div class="kpi-card kpi-highlight">
+          <span class="kpi-label">Custo Justo / Pessoa</span>
+          <strong class="kpi-value">${formatBRL(simPerPerson)}</strong>
+          <span class="kpi-sub">rateio exato do cenário</span>
+        </div>
+        <div class="kpi-card ${simBalance >= 0 ? "kpi-positive" : "kpi-negative"}">
+          <span class="kpi-label">Saldo Projetado</span>
+          <strong class="kpi-value">${simBalance >= 0 ? "+" : ""}${formatBRL(simBalance)}</strong>
+          <span class="kpi-sub">arrecadação prevista: ${formatBRL(simProjectedCollection)}</span>
+        </div>
+      </div>
+
+      <div class="app-card" style="margin-top:20px;">
+        <div class="card-head">
+          <h3>📌 Comparativo com o Cenário Atual</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Indicador</th>
+                <th class="num">Cenário Atual</th>
+                <th class="num">Cenário Simulado</th>
+                <th class="num">Diferença</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Público</strong></td>
+                <td class="num">${headcount} pessoas</td>
+                <td class="num">${simDraft.headcount} pessoas</td>
+                <td class="num">${simDraft.headcount - headcount >= 0 ? "+" : ""}${simDraft.headcount - headcount}</td>
+              </tr>
+              <tr>
+                <td><strong>Custo Total Estimado</strong></td>
+                <td class="num">${formatBRL(totalEstimated)}</td>
+                <td class="num">${formatBRL(simEstimated)}</td>
+                <td class="num">${simEstimated - totalEstimated >= 0 ? "+" : ""}${formatBRL(simEstimated - totalEstimated)}</td>
+              </tr>
+              <tr>
+                <td><strong>Custo por Pessoa</strong></td>
+                <td class="num">${formatBRL(costPerPerson)}</td>
+                <td class="num">${formatBRL(simPerPerson)}</td>
+                <td class="num">${simPerPerson - costPerPerson >= 0 ? "+" : ""}${formatBRL(simPerPerson - costPerPerson)}</td>
+              </tr>
+              <tr>
+                <td><strong>Pagantes Ativos Cadastrados</strong></td>
+                <td class="num">${activePayersCount}</td>
+                <td class="num">${simDraft.headcount} (previstos)</td>
+                <td class="num">${formatBRL(totalCollected)} arrecadado hoje</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 3: LISTA DE COMPRAS -->
+    <div class="event-section ${activeModule === "compras" ? "active" : ""}">
       <div class="headcount-bar">
         <div>
           <strong>👥 Público Previsto para o Evento</strong>
@@ -421,7 +577,10 @@ function renderEvent(evKey) {
       <div class="recipes-grid">
         ${meta.recipes
           .map((rec) => {
-            const active = selectedRecipesSet.has(rec.id);
+            const active = (Array.isArray(evState.config?.selectedRecipes)
+              ? evState.config.selectedRecipes
+              : meta.recipes.map((r) => r.id)
+            ).includes(rec.id);
             const factor = headcount / Math.max(1, rec.basePeople || 20);
             const sum = rec.items.reduce((acc, it) => acc + it.priceEst * factor, 0);
             return `
@@ -505,11 +664,15 @@ function bindEventHandlers(root, evKey, visibleParticipants, allParticipants, sh
 
   root.querySelectorAll(".event-subtab").forEach((btn) => {
     btn.addEventListener("click", () => {
-      activeSubtabByEvent[evKey] = btn.dataset.subtab;
+      activeModuleByEvent[evKey] = btn.dataset.mod;
+      if (btn.dataset.mod === "simulacao") {
+        syncSimDraftFromState(evKey);
+      }
       renderEvent(evKey);
     });
   });
 
+  // --- Módulo 1: Participantes ---
   root.querySelector(".js-event-status-filter")?.addEventListener("change", () => {
     renderEvent(evKey);
   });
@@ -585,6 +748,44 @@ function bindEventHandlers(root, evKey, visibleParticipants, allParticipants, sh
     });
   });
 
+  // --- Módulo 2: Simulação ---
+  root.querySelector(".js-sim-headcount")?.addEventListener("input", (e) => {
+    simDraftByEvent[evKey].headcount = Math.max(1, Math.min(300, Number(e.target.value || 1)));
+    renderEvent(evKey);
+  });
+
+  root.querySelector(".js-sim-goal")?.addEventListener("input", (e) => {
+    simDraftByEvent[evKey].contributionGoal = Math.max(0, Number(e.target.value || 0));
+    renderEvent(evKey);
+  });
+
+  root.querySelectorAll(".js-sim-recipe").forEach((chk) => {
+    chk.addEventListener("change", () => {
+      const current = new Set(simDraftByEvent[evKey].selectedRecipes || []);
+      if (chk.checked) current.add(chk.value);
+      else current.delete(chk.value);
+      simDraftByEvent[evKey].selectedRecipes = [...current];
+      renderEvent(evKey);
+    });
+  });
+
+  root.querySelector(".js-sim-reset")?.addEventListener("click", () => {
+    syncSimDraftFromState(evKey);
+    renderEvent(evKey);
+    showToast("Simulação sincronizada com os dados atuais.");
+  });
+
+  root.querySelector(".js-sim-apply")?.addEventListener("click", async () => {
+    const draft = simDraftByEvent[evKey];
+    await Promise.all([
+      set(ref(db, `${basePath}/config/headcount`), Math.max(1, Number(draft.headcount || 20))),
+      set(ref(db, `${basePath}/config/contributionGoal`), Math.max(0, Number(draft.contributionGoal || 0))),
+      set(ref(db, `${basePath}/config/selectedRecipes`), Array.isArray(draft.selectedRecipes) ? draft.selectedRecipes : [])
+    ]);
+    showToast("Cenário simulado aplicado ao evento!");
+  });
+
+  // --- Módulo 3: Lista de Compras ---
   root.querySelector(".js-headcount")?.addEventListener("change", async (e) => {
     const val = Math.max(1, Math.min(300, Number(e.target.value || meta.defaultHeadcount || 20)));
     await set(ref(db, `${basePath}/config/headcount`), val);
@@ -677,6 +878,7 @@ function subscribeEvent(evKey) {
       participants: val.participants || {},
       config: {
         headcount: Number(val.config?.headcount ?? meta.defaultHeadcount ?? 20),
+        contributionGoal: Number(val.config?.contributionGoal ?? meta.defaultContributionGoal ?? 50),
         selectedRecipes: Array.isArray(val.config?.selectedRecipes)
           ? val.config.selectedRecipes
           : meta.recipes.map((r) => r.id),
@@ -684,6 +886,7 @@ function subscribeEvent(evKey) {
         checkedIds: val.config?.checkedIds || {}
       }
     };
+    syncSimDraftFromState(evKey);
     renderEvent(evKey);
   });
 }
