@@ -2188,3 +2188,144 @@ textarea.input-field {
     grid-template-columns: 1fr;
   }
 }
+/* ==========================================================================
+   V3 (site-castelo-v0): FILTROS DE PARTICIPANTES + FATORES EDITÁVEIS DE QUARTOS
+   ========================================================================== */
+.participants-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.participants-filter-bar .js-p-filter-search {
+  flex: 1 1 210px;
+}
+
+.participants-filter-bar select {
+  flex: 0 1 190px;
+}
+
+.shopping-item-note {
+  font-size: 0.76rem;
+  color: var(--muted, #5c6882);
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+.rooms-rent-sync-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #f0f6ff;
+  border: 1px solid #d2e2fb;
+  border-radius: 10px;
+}
+
+.rooms-factors-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.rooms-factor-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--border, #dfe5f0);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.rooms-factor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rooms-factor-info strong {
+  font-size: 0.84rem;
+  color: var(--navy, #0a1633);
+}
+
+.rooms-factor-mode {
+  font-size: 0.7rem;
+  color: var(--muted, #5c6882);
+}
+
+.rooms-factor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rooms-add-factor-form {
+  display: grid;
+  grid-template-columns: 1.8fr 1.1fr 0.7fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border, #dfe5f0);
+}
+
+.rooms-add-form-simple {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.rooms-add-form-simple .form-field {
+  flex: 1 1 240px;
+}
+
+.room-factors-section {
+  border-top: 1px solid var(--border, #dfe5f0);
+  padding-top: 10px;
+}
+
+.room-factors-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.room-factor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #dfe5f0);
+  background: #fff;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.room-factor-chip small {
+  color: var(--muted, #5c6882);
+  font-size: 0.72rem;
+}
+
+.room-factor-chip.active {
+  border-color: var(--navy, #0a1633);
+  background: #eef3ff;
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .rooms-add-factor-form {
+    grid-template-columns: 1fr;
+  }
+}
