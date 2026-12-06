@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a1633" />
+  <meta name="description" content="República Castelo — Moradia estudantil em Lorena-SP desde 2006. Conheça nossa casa, estrutura, mascotes e vagas abertas para 2027." />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';" />
+  <title>República Castelo — Desde 2006 | Lorena-SP</title>
+  <link rel="icon" type="image/jpeg" href="assets/img/brasao.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ================= HEADER PRINCIPAL ================= -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#inicio" class="brand" data-go-home>
+        <img src="assets/img/brasao.jpg" alt="Brasão República Castelo" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">República Castelo</span>
+          <span class="brand-sub">Desde 2006 • Lorena-SP</span>
+        </div>
+      </a>
+
+      <nav class="public-nav" id="publicNav" aria-label="Navegação principal">
+        <a href="#historia">A Casa</a>
+        <a href="#estrutura">Estrutura</a>
+        <a href="#galeria">Galeria</a>
+        <a href="#vagas">Vagas 2027</a>
+        <a href="#contato">Contato</a>
+      </nav>
+
+      <div class="header-actions">
+        <span class="sync-pill hidden" id="syncBadge" title="Status da sincronização">⚪ Local</span>
+        <button class="btn-auth" id="btnAuth" type="button">
+          <span class="btn-auth-icon">🔒</span>
+          <span class="btn-auth-label">Área dos Moradores</span>
+        </button>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileDrawer">☰</button>
+      </div>
+    </div>
+
+    <!-- Menu Mobile Público -->
+    <div class="mobile-drawer hidden" id="mobileDrawer">
+      <a href="#historia" class="mobile-link">A Casa</a>
+      <a href="#estrutura" class="mobile-link">Estrutura</a>
+      <a href="#galeria" class="mobile-link">Galeria</a>
+      <a href="#vagas" class="mobile-link">Vagas 2027</a>
+      <a href="#contato" class="mobile-link">Contato</a>
+    </div>
+  </header>
+
+  <!-- ================= BARRA DE ABAS INTERNAS (SOMENTE LOGADO) ================= -->
+  <nav class="member-tabs-bar hidden" id="memberTabsBar" aria-label="Painel interno dos moradores">
+    <div class="member-tabs-inner">
+      <button class="member-tab active" data-tab="inicio" type="button">🏰 Início</button>
+      <button class="member-tab" data-tab="contas" type="button">💰 Contas da Casa</button>
+      <button class="member-tab" data-tab="atas" type="button">📝 Atas de Reunião</button>
+      <button class="member-tab" data-tab="churras" type="button">🥩 Churras dos Pais</button>
+      <button class="member-tab" data-tab="ceia" type="button">🎄 Ceia Castelo</button>
+    </div>
+  </nav>
+
+  <!-- ================= ABA 1: PÁGINA INICIAL (PÚBLICA) ================= -->
+  <main id="view-inicio" class="app-view active">
+
+    <!-- HERO -->
+    <section class="hero" id="inicio">
+      <div class="container hero-content">
+        <div class="hero-crest-wrap">
+          <img src="assets/img/brasao.jpg" alt="Brasão Oficial República Castelo" class="hero-crest" />
+        </div>
+        <div class="hero-badge">✨ 4 Vagas Abertas para 2027 • R$ 650/mês</div>
+        <h1 class="hero-title">República Castelo</h1>
+        <p class="hero-tagline">“Desde 2006 — Só os Loucos Sabem”</p>
+        <p class="hero-desc">
+          Um verdadeiro lar no centro de Lorena-SP, onde amizade, respeito e harmonia vêm sempre em primeiro lugar.
+        </p>
+        <div class="hero-cta">
+          <a href="#vagas" class="btn btn-gold">Quero conhecer a casa</a>
+          <a href="https://instagram.com/republicacastelo" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+            Instagram @republicacastelo
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESUMO / HISTÓRIA -->
+    <section class="section" id="historia">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Nossa História</span>
+          <h2 class="section-title">Mais que uma república, uma família</h2>
+        </div>
+
+        <div class="story-grid">
+          <div class="story-card">
+            <p>
+              Fundada em <strong>2006</strong> por <strong>Toru, Wart e Guilherme</strong>, a República Castelo construiu ao longo de duas décadas uma tradição baseada em companheirismo, boa convivência e parceria nos estudos e na vida universitária.
+            </p>
+            <p>
+              Localizada no <strong>centro de Lorena-SP</strong>, a casa oferece fácil acesso a supermercados, comércios, farmácias e academias — tudo o que você precisa no dia a dia a poucos minutos de distância.
+            </p>
+            <div class="story-highlights">
+              <div class="highlight-item">
+                <span class="highlight-num">2006</span>
+                <span class="highlight-label">Ano de fundação</span>
+              </div>
+              <div class="highlight-item">
+                <span class="highlight-num">R$ 650</span>
+                <span class="highlight-label">Custo mensal médio</span>
+              </div>
+              <div class="highlight-item">
+                <span class="highlight-num">4</span>
+                <span class="highlight-label">Vagas para 2027</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="story-photo-card">
+            <img src="assets/img/moradores.jpeg" alt="Moradores da República Castelo" loading="lazy" />
+            <div class="photo-caption">Galera da República Castelo — união e tradição desde 2006.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESTRUTURA DA CASA -->
+    <section class="section section-alt" id="estrutura">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Infraestrutura</span>
+          <h2 class="section-title">Tudo o que a casa oferece</h2>
+          <p class="section-subtitle">Ambiente pensado para equilibrar foco nos estudos, conforto e momentos de lazer.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">🛏️</div>
+            <h3>5 Quartos (1 Suíte)</h3>
+            <p>Quartos amplos e bem distribuídos, com 3 banheiros na casa para garantir praticidade na rotina.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">📚</div>
+            <h3>Sala de Estudos</h3>
+            <p>Espaço dedicado para estudar com tranquilidade, fazer trabalhos em grupo e focar nas provas.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🎮</div>
+            <h3>Lazer &amp; Streaming</h3>
+            <p>Sala aconchegante equipada com videogames e serviços de streaming para relaxar com a galera.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🚗</div>
+            <h3>Garagem Ampla</h3>
+            <p>Espaço seguro e amplo para carros e motos dentro da própria casa.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">📍</div>
+            <h3>Centro de Lorena-SP</h3>
+            <p>Localização privilegiada perto de mercados, farmácias, academias e comércio local.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🐾</div>
+            <h3>Mascotes da Casa</h3>
+            <p>Companhia diária da <strong>Mary</strong> (branca) e da <strong>Larissa</strong> (preta), as donas do pedaço.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- GALERIA -->
+    <section class="section" id="galeria">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Por Dentro do Castelo</span>
+          <h2 class="section-title">Nossa casa e nossas mascotes</h2>
+        </div>
+
+        <div class="gallery-grid gallery-grid-4">
+          <figure class="gallery-card">
+            <img src="assets/img/casa.jpg" alt="Sala de convivência da República Castelo" loading="lazy" />
+            <figcaption>
+              <strong>Área de Convivência</strong>
+              <span>Sala aconchegante para resenha, filmes e descanso.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card">
+            <img src="assets/img/moradores.jpeg" alt="Membros da República Castelo" loading="lazy" />
+            <figcaption>
+              <strong>Família Castelo</strong>
+              <span>Amizade e parceria que ficam para a vida toda.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card">
+            <img src="assets/img/caes1.jpeg" alt="Mary, cachorrinha branca da República Castelo" loading="lazy" />
+            <figcaption>
+              <strong>Mary</strong>
+              <span>Nossa mascote branca — puro carinho e energia.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card">
+            <img src="assets/img/caes2.jpeg" alt="Larissa, cachorrinha preta da República Castelo" loading="lazy" />
+            <figcaption>
+              <strong>Larissa</strong>
+              <span>Nossa mascote preta — companheira de todas as horas.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- VAGAS 2027 + CONTATO + LOCALIZAÇÃO -->
+    <section class="section section-dark" id="vagas">
+      <div class="container">
+        <div class="vagas-banner">
+          <div class="vagas-info">
+            <span class="vagas-pill">Processo Seletivo Aberto</span>
+            <h2>4 Vagas para 2027</h2>
+            <p>
+              Procurando um lugar tranquilo, bem localizado e com clima de família em Lorena-SP?
+              O custo mensal é de <strong>R$ 650</strong>. Chame um dos moradores no WhatsApp e venha visitar a casa!
+            </p>
+          </div>
+          <div class="vagas-price-box">
+            <span class="price-label">Custo mensal</span>
+            <span class="price-value">R$ 650</span>
+            <span class="price-note">Centro • Lorena-SP</span>
+          </div>
+        </div>
+
+        <div class="contact-grid" id="contato">
+          <div class="contact-panel">
+            <h3>Fale com os Moradores</h3>
+            <p class="contact-sub">Tire suas dúvidas ou agende uma visita pelo WhatsApp:</p>
+
+            <div class="contact-list">
+              <a class="contact-card" href="https://wa.me/5515998042102?text=Ol%C3%A1%20Lucas!%20Vi%20o%20site%20da%20Rep%C3%BAblica%20Castelo%20e%20gostaria%20de%20saber%20mais%20sobre%20as%20vagas%20para%202027." target="_blank" rel="noopener noreferrer">
+                <div class="contact-avatar">LC</div>
+                <div class="contact-details">
+                  <strong>Lucas (Cascata)</strong>
+                  <span>(15) 99804-2102</span>
+                </div>
+                <span class="wa-badge">WhatsApp →</span>
+              </a>
+
+              <a class="contact-card" href="https://wa.me/5512992078884?text=Ol%C3%A1%20Rafael!%20Vi%20o%20site%20da%20Rep%C3%BAblica%20Castelo%20e%20gostaria%20de%20saber%20mais%20sobre%20as%20vagas%20para%202027." target="_blank" rel="noopener noreferrer">
+                <div class="contact-avatar">RN</div>
+                <div class="contact-details">
+                  <strong>Rafael (Nosferatu)</strong>
+                  <span>(12) 99207-8884</span>
+                </div>
+                <span class="wa-badge">WhatsApp →</span>
+              </a>
+
+              <a class="contact-card" href="https://wa.me/5511983644494?text=Ol%C3%A1%20Gabriel!%20Vi%20o%20site%20da%20Rep%C3%BAblica%20Castelo%20e%20gostaria%20de%20saber%20mais%20sobre%20as%20vagas%20para%202027." target="_blank" rel="noopener noreferrer">
+                <div class="contact-avatar">GT</div>
+                <div class="contact-details">
+                  <strong>Gabriel (Tico)</strong>
+                  <span>(11) 98364-4494</span>
+                </div>
+                <span class="wa-badge">WhatsApp →</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="contact-panel">
+            <h3>Localização e Redes</h3>
+            <p class="contact-sub">Estamos no coração de Lorena-SP, perto de tudo.</p>
+
+            <div class="location-box">
+              <div class="location-icon">📍</div>
+              <div>
+                <strong>Centro — Lorena, SP</strong>
+                <p>Fácil acesso a supermercados, farmácias, comércios e academias.</p>
+              </div>
+            </div>
+
+            <div class="social-actions">
+              <a href="https://maps.app.goo.gl/2ggTZvJeofCrnmzK9" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-block">
+                🗺️ Abrir localização no Google Maps
+              </a>
+              <a href="https://instagram.com/republicacastelo" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-block">
+                📸 Seguir @republicacastelo no Instagram
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="container footer-content">
+        <div class="footer-brand">
+          <img src="assets/img/brasao.jpg" alt="Brasão República Castelo" />
+          <div>
+            <strong>República Castelo</strong>
+            <span>Lorena-SP • Desde 2006</span>
+          </div>
+        </div>
+        <p class="footer-copy">© 2026 República Castelo. Todos os direitos reservados.</p>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ================= ABA 2: CONTAS DA CASA (FASE 2) ================= -->
+  <section id="view-contas" class="app-view internal-view">
+    <div class="container">
+      <div class="panel-header">
+        <div>
+          <span class="section-eyebrow">Gestão Financeira Mensal</span>
+          <h2 class="panel-title">💰 Contas da Casa</h2>
+        </div>
+        <div class="panel-controls">
+          <label class="month-picker-wrap">
+            <span>Mês de referência</span>
+            <input type="month" id="contasMonthInput" class="input-field" />
+          </label>
+          <button type="button" id="btnCopyWhatsAppContas" class="btn btn-gold btn-sm">
+            📋 Copiar resumo WhatsApp
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total do Mês</span>
+          <strong class="kpi-value" id="contasKpiTotal">R$ 0,00</strong>
+          <span class="kpi-sub" id="contasKpiCount">0 lançamentos</span>
+        </div>
+        <div class="kpi-card kpi-highlight">
+          <span class="kpi-label">Cota por Morador</span>
+          <strong class="kpi-value" id="contasKpiQuota">R$ 0,00</strong>
+          <span class="kpi-sub" id="contasKpiMembers">0 moradores no rateio</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Pago pelo Caixa da Casa</span>
+          <strong class="kpi-value" id="contasKpiCaixa">R$ 0,00</strong>
+          <span class="kpi-sub">aluguel, faxineira e gerais</span>
+        </div>
+      </div>
+
+      <div class="contas-layout">
+        <div class="contas-col">
+          <div class="app-card">
+            <div class="card-head">
+              <h3>👥 Moradores no Rateio</h3>
+              <button type="button" id="btnCopyPrevMembers" class="btn-link" title="Copiar moradores do mês anterior">
+                ↻ Copiar do mês anterior
+              </button>
+            </div>
+            <form id="formAddMember" class="inline-form">
+              <input type="text" id="inputNewMember" class="input-field" placeholder="Nome / apelido do morador..." required />
+              <button type="submit" class="btn btn-primary btn-sm">+ Adicionar</button>
+            </form>
+            <div class="members-chips" id="contasMembersList"></div>
+          </div>
+
+          <div class="app-card">
+            <div class="card-head">
+              <h3>➕ Lançar Gasto do Mês</h3>
+            </div>
+            <form id="formAddExpense" class="stack-form">
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="expCategory">Categoria</label>
+                  <select id="expCategory" class="input-field" required>
+                    <option value="Aluguel">🏠 Aluguel</option>
+                    <option value="IPTU">🏛️ IPTU</option>
+                    <option value="Caixinha">🪙 Caixinha</option>
+                    <option value="Diarista (Faxineira)">🧹 Diarista (Faxineira)</option>
+                    <option value="Cachorros">🐾 Cachorros</option>
+                    <option value="Mercado">🛒 Mercado</option>
+                    <option value="Água">💧 Água</option>
+                    <option value="Luz">⚡ Luz</option>
+                    <option value="Internet">📶 Internet</option>
+                    <option value="Assinaturas">📺 Assinaturas</option>
+                    <option value="Outros">📦 Outros</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="expAmount">Valor (R$)</label>
+                  <input type="number" id="expAmount" class="input-field" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" required />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="expDesc">Descrição</label>
+                  <input type="text" id="expDesc" class="input-field" placeholder="Ex: Compra atacadão, conta CPFL..." required />
+                </div>
+                <div class="form-field">
+                  <label for="expPayer">Pago por</label>
+                  <select id="expPayer" class="input-field" required></select>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-gold btn-block">Salvar lançamento</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="contas-col">
+          <div class="app-card">
+            <div class="card-head">
+              <h3>⚖️ Rateio Individual (Compensação)</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Morador</th>
+                    <th class="num">Cota</th>
+                    <th class="num">Adiantou</th>
+                    <th class="num">Saldo</th>
+                  </tr>
+                </thead>
+                <tbody id="contasSplitBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="app-card">
+            <div class="card-head">
+              <h3>📊 Total por Categoria</h3>
+            </div>
+            <div id="contasCategorySummary" class="category-bars"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="app-card" style="margin-top: 20px;">
+        <div class="card-head">
+          <h3>🧾 Lançamentos do Mês</h3>
+          <select id="contasFilterCategory" class="input-field input-sm select-auto">
+            <option value="all">Todas as categorias</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Categoria</th>
+                <th>Descrição</th>
+                <th>Pago por</th>
+                <th class="num">Valor</th>
+                <th class="actions-col">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="contasExpensesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABA 3: ATAS DE REUNIÃO (FASE 3) ================= -->
+  <section id="view-atas" class="app-view internal-view">
+    <div class="container">
+      <div class="panel-header">
+        <div>
+          <span class="section-eyebrow">Registro Oficial da Casa</span>
+          <h2 class="panel-title">📝 Atas de Reunião</h2>
+        </div>
+        <div class="panel-controls">
+          <input type="search" id="atasSearchInput" class="input-field search-input" placeholder="🔍 Buscar ata ou tarefa..." />
+          <button type="button" id="btnNewAta" class="btn btn-gold btn-sm">
+            ＋ Nova Ata
+          </button>
+        </div>
+      </div>
+
+      <div id="ataEditorCard" class="app-card hidden" style="margin-bottom: 20px; border-top: 4px solid var(--gold);">
+        <div class="card-head">
+          <h3 id="ataEditorTitle">Nova Ata de Reunião</h3>
+          <button type="button" id="btnCancelAta" class="btn-link">✕ Fechar</button>
+        </div>
+        <form id="formAta" class="stack-form">
+          <input type="hidden" id="ataEditId" />
+          <div class="form-row">
+            <div class="form-field">
+              <label for="ataTitle">Título da Reunião *</label>
+              <input type="text" id="ataTitle" class="input-field" placeholder="Ex: Reunião Geral — Planejamento 2027" required />
+            </div>
+            <div class="form-field">
+              <label for="ataDate">Data *</label>
+              <input type="date" id="ataDate" class="input-field" required />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="ataAttendees">Moradores Presentes</label>
+            <input type="text" id="ataAttendees" class="input-field" placeholder="Ex: Lucas, Rafael, Gabriel, ..." />
+          </div>
+
+          <div class="form-field">
+            <label for="ataBody">Pauta e Deliberações *</label>
+            <textarea id="ataBody" class="input-field" rows="5" placeholder="Descreva os assuntos discutidos e decisões tomadas..." required></textarea>
+          </div>
+
+          <div class="tasks-editor-box">
+            <div class="card-head" style="margin-bottom:10px;">
+              <h4>✅ Tarefas / Encaminhamentos</h4>
+              <button type="button" id="btnAddAtaTaskRow" class="btn btn-primary btn-sm">+ Adicionar Tarefa</button>
+            </div>
+            <div id="ataTasksEditorList" class="tasks-editor-list"></div>
+          </div>
+
+          <div class="form-actions-end">
+            <button type="button" id="btnCancelAtaBottom" class="btn btn-secondary btn-sm">Cancelar</button>
+            <button type="submit" class="btn btn-gold btn-sm">💾 Salvar Ata</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="atas-layout">
+        <div class="app-card">
+          <div class="card-head">
+            <h3>📚 Histórico de Atas</h3>
+            <span class="badge-cat" id="atasCountBadge">0 atas</span>
+          </div>
+          <div id="atasListContainer" class="atas-list"></div>
+        </div>
+
+        <div class="app-card" id="ataDetailCard">
+          <div id="ataDetailContent">
+            <p class="empty-msg">Selecione uma ata ao lado para ler os detalhes, tarefas e prazos, ou clique em <strong>＋ Nova Ata</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABA 4: CHURRAS DOS PAIS (FASES 4 E 5) ================= -->
+  <section id="view-churras" class="app-view internal-view">
+    <div class="container" id="event-root-churras_pais"></div>
+  </section>
+
+  <!-- ================= ABA 5: CEIA CASTELO (FASES 4 E 5) ================= -->
+  <section id="view-ceia" class="app-view internal-view">
+    <div class="container" id="event-root-ceia_castelo"></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/firebase.js"></script>
+  <script type="module" src="js/contas.js"></script>
+  <script type="module" src="js/atas.js"></script>
+  <script type="module" src="js/eventos.js"></script>
+</body>
+</html>
